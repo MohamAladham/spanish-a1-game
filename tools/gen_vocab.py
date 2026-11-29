@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Turn the flashcard CSV into src/vocab.js: entries with match forms + emoji."""
+import csv, json, re, sys, unicodedata
+
+import pathlib
+_here = pathlib.Path(__file__).resolve().parent.parent
+_default = _here / 'data' / 'vocab.csv'
+if not _default.exists(): _default = _here.parent.parent / '03_Vocabulario_A1_flashcards.csv'   # the book notes folder
+SRC = sys.argv[1] if len(sys.argv) > 1 else str(_default)
+OUT = sys.argv[2] if len(sys.argv) > 2 else 'src/vocab.js'
+
+EMOJI = {
+ 'el nombre':'🪪','el apellido':'🪪','la nacionalidad':'🌍','la edad':'🎂','la profesión':'💼',
+ 'la lengua / el idioma':'🗣️','el domicilio':'🏠','el (número de) teléfono':'📞','el correo electrónico':'📧',
+ 'el país':'🗺️','la ciudad':'🏙️','el compañero / la compañera':'🧑‍🤝‍🧑','el/la estudiante':'🧑‍🎓',
+ 'llamarse':'🙋','apellidarse':'🪪','ser':'🟰','tener':'🤲','vivir':'🏡','dedicarse (a)':'💼','hablar':'🗣️',
+ 'trabajar':'🧑‍💻','estudiar':'📚','aprender':'🧠','escribir':'✍️','escuchar':'👂','mirar':'👀','comer':'🍽️',
+ 'beber':'🥤','leer':'📖','cocinar':'🍳','limpiar':'🧹','desayunar':'🥐','cantar':'🎤','bailar':'💃',
+ 'visitar':'🧳','creer':'💭','subir':'⬆️','caminar':'🚶','cargar (el móvil)':'🔌',
+ 'yo':'🙋','tú':'👉','él / ella':'🧍','usted':'🎩','nosotros / nosotras':'👥','vosotros / vosotras':'👥',
+ 'ellos / ellas':'👥','ustedes':'🎩',
+ '¡Hola!':'👋','¿Qué tal?':'🙂','¿Cómo estás?':'🙂','(muy) bien':'👍','regular':'😐','(muy) mal':'👎',
+ 'gracias':'🙏','¿y tú?':'🫵','¡Buenos días!':'🌅','¡Buenas tardes!':'🌇','¡Buenas noches!':'🌙',
+ '¡Adiós!':'👋','¡Hasta luego!':'👋','¡Hasta ahora!':'⏱️','¡Hasta mañana!':'🌄',
+ '¿Cómo se dice ... en español?':'❓','¿Qué significa ...?':'❔','¿Cómo se escribe ...?':'🔤',
+ 'No entiendo.':'😵‍💫','No sé.':'🤷','el bolígrafo (el boli)':'🖊️','el aeropuerto':'✈️',
+ '¿Qué hora es?':'🕐','Es la una.':'🕐','Son las dos.':'🕑','en punto':'🕒','y cinco / y diez':'🕔',
+ 'y cuarto':'🕒','y veinte / y veinticinco':'🕓','y media':'🕧','menos cuarto':'🕘','menos cinco / menos diez':'🕚',
+ 'el reloj':'⏰','el día':'☀️','la semana':'📅','el mes':'🗓️','el año':'🎆',
+ 'el teléfono móvil (el móvil)':'📱','la calle':'🛣️','la oficina':'🏢','el número de emergencias':'🚨',
+ 'el dinero':'💶','la taza (de café)':'☕','la botella':'🍾','las tijeras':'✂️','el lápiz (los lápices)':'✏️',
+ 'la pelota':'⚽',
+ 'español / española':'🇪🇸','italiano / italiana':'🇮🇹','francés / francesa':'🇫🇷','portugués / portuguesa':'🇵🇹',
+ 'chino / china':'🇨🇳','japonés / japonesa':'🇯🇵','colombiano / colombiana':'🇨🇴','argentino / argentina':'🇦🇷',
+ 'brasileño / brasileña':'🇧🇷','ucraniano / ucraniana':'🇺🇦','rumano / rumana':'🇷🇴','filipino / filipina':'🇵🇭',
+ 'senegalés / senegalesa':'🇸🇳','nigeriano / nigeriana':'🇳🇬','marroquí':'🇲🇦','pakistaní':'🇵🇰','iraní':'🇮🇷',
+ 'canadiense':'🇨🇦','belga':'🇧🇪','maliense':'🇲🇱','bangladesí':'🇧🇩',
+ 'el español':'🇪🇸💬','el inglés':'🇬🇧💬','el francés':'🇫🇷💬','el agua':'💧','el café con leche':'☕',
+ 'la cerveza':'🍺','las uvas':'🍇','las cerezas':'🍒','la sandía':'🍉',
+ 'el profesor / la profesora':'🧑‍🏫','el médico / la médica':'🧑‍⚕️','el enfermero / la enfermera':'💉',
+ 'el camarero / la camarera':'🤵','el cocinero / la cocinera':'🧑‍🍳','el/la policía':'👮',
+ 'el informático / la informática':'🧑‍💻','el abogado / la abogada':'⚖️','el dependiente / la dependienta':'🛍️',
+ 'el cajero / la cajera':'🧾','el maestro / la maestra':'🍎','el arquitecto / la arquitecta':'📐',
+ 'el/la dentista':'🦷','el bombero / la bombera':'🧑‍🚒','el cartero / la cartera':'📬',
+ 'el veterinario / la veterinaria':'🐶','el químico / la química':'🧪','el/la piloto':'🧑‍✈️',
+ 'el juez / la jueza':'🧑‍⚖️','el peluquero / la peluquera':'💇','el/la electricista':'💡',
+ 'el fotógrafo / la fotógrafa':'📷','el/la periodista':'📰','el/la cantante':'🎤','el/la taxista':'🚕',
+ 'el jardinero / la jardinera':'🧑‍🌾','el panadero / la panadera':'🥖','el carnicero / la carnicera':'🥩',
+ 'el frutero / la frutera':'🍐','el pescadero / la pescadera':'🐟','el pastelero / la pastelera':'🧁',
+ 'el/la florista':'💐','el/la auxiliar de vuelo':'🛫','el presentador / la presentadora':'📺',
+ 'el/la socorrista':'🛟','el secretario / la secretaria':'🗂️','el limpiador / la limpiadora':'🧽',
+ 'el mecánico / la mecánica':'🔧','el hospital':'🏥','la clínica':'🩺','el colegio':'🏫','el bar':'🍻',
+ 'la comisaría':'🚓','la peluquería':'💈','el empadronamiento':'📝','el Ayuntamiento':'🏛️',
+ 'la cita previa':'📆','el distrito':'🗺️',
+ # Unidad 2
+ 'la casa':'🏠','el piso':'🏢','la habitación':'🛏️','el dormitorio':'🛌','el salón':'🛋️','el comedor':'🍽️','la cocina':'🍳',
+ 'el baño':'🛁','el despacho':'🖥️','el pasillo':'🚪','la terraza':'🌇','la planta baja':'⬇️','la ventana':'🪟','la puerta':'🚪','la pared':'🧱',
+ 'la cama':'🛏️','la mesa':'🪑','la silla':'🪑','el sofá':'🛋️','el sillón':'💺','el armario':'🚪','la estantería':'📚','la lámpara':'💡',
+ 'la alfombra':'🟥','la mesilla / la mesita de noche':'🕯️','el escritorio':'🧑‍💻','la televisión (la tele)':'📺','la lavadora':'🧺',
+ 'el frigorífico / la nevera':'🧊','el microondas':'♨️','el lavabo':'🚰','el cuadro':'🖼️','la planta':'🪴','la bolsa':'👜','la cómoda':'🗄️',
+ 'el espejo':'🪞','el cojín':'🟨','el cajón':'🗃️','la almohada':'☁️','el libro':'📕','la hoja':'📄',
+ 'encima (de)':'⬆️','debajo (de)':'⬇️','delante (de)':'⏩','detrás (de)':'⏪','a la izquierda (de)':'⬅️','a la derecha (de)':'➡️',
+ 'al lado (de)':'↔️','entre':'↕️','enfrente (de)':'🔄','cerca (de)':'📍','lejos (de)':'🔭','en el centro (de)':'🎯','sobre':'🔝',
+ 'arriba / abajo':'↕️','fuera de':'🚪','grande':'🐘','bonito / bonita':'🌸','luminoso / luminosa':'☀️','bastante':'👌','muy':'❗',
+ 'mucho / mucha / muchos / muchas':'➕','poco / poca / pocos / pocas':'🤏','¿cuánto / cuánta / cuántos / cuántas?':'🔢','caro / cara':'💸',
+ 'rápido / rápida':'⚡','¿Puedo + infinitivo?':'🙋','tener sed':'🥵','tener frío':'🥶','tener calor':'🌡️','necesitar':'❗','abrir':'🔓',
+ 'encender':'💡','poner la calefacción':'♨️','el vaso (de agua)':'🥛','me apetece + infinitivo':'😋','aburrirse (me aburro)':'🥱',
+ 'la radio':'📻','el disco':'💿','la tienda':'🏪','el supermercado':'🛒','la farmacia':'💊','la panadería':'🥖','la frutería':'🍎',
+ 'la carnicería':'🥩','la pescadería':'🐟','la cafetería':'☕','la tienda de ropa':'👕','la pastelería':'🎂','la floristería':'💐',
+ 'la juguetería':'🧸','la ferretería':'🔨','la joyería':'💍','la perfumería':'🧴','la papelería':'📎','la lavandería':'🧺',
+ 'la churrería':'🥨','la tienda de chucherías':'🍬','la tienda de especias':'🌶️','la tienda de muebles':'🛋️','el centro comercial':'🏬',
+ 'el barrio':'🏘️','la barra de pan':'🥖','el cuaderno':'📓','las rosas':'🌹','los churros':'🥨','las chucherías':'🍭',
+ 'ir a + lugar':'📍','ir en + transporte':'🚏','a pie':'🚶','el metro':'🚇','el autobús (el bus)':'🚌','el tren':'🚆','el avión':'✈️',
+ 'el coche':'🚗','el taxi':'🚕','la bicicleta (la bici)':'🚲','la moto':'🏍️','el barco':'⛴️','a caballo':'🐎','el patinete':'🛴',
+ 'el monopatín':'🛹','el ciclomotor':'🛵','el globo':'🎈','el anuncio':'📰','buscar':'🔍','el compañero / la compañera de piso':'🧑‍🤝‍🧑',
+ 'el alquiler':'🔑','el precio':'🏷️','al mes':'📅','los gastos (incluidos / no incluidos)':'🧾','compartir':'🤝','la zona':'🗺️',
+ 'el ascensor':'🛗','amueblado / amueblada':'🛋️','reformado / reformada':'🛠️','el estudio':'🏠','el armario empotrado':'🚪',
+ 'la cocina americana':'🍳','la fianza':'💰','la aplicación':'📲','el alumno / la alumna':'🧑‍🎓','la mochila':'🎒','el ordenador':'💻',
+ 'la pizarra':'🟩','la goma':'🧽','la carpeta':'📁','el mapa':'🗺️','el borrador':'🧽','el diccionario':'📖','la pregunta':'❓',
+ 'el regalo':'🎁','temprano':'🌅','el gato / la gata':'🐈','el perro / la perra':'🐕','el chico / la chica':'🧒',
+ # Unidad 3
+ 'joven':'🧑','mayor':'🧓','viejo / vieja':'👴','guapo / guapa':'😍','feo / fea':'👹','alto / alta':'🦒','bajo / baja (bajito)':'🐭',
+ 'gordo / gorda (gordito)':'🫃','delgado / delgada':'🥢','rubio / rubia':'👱','moreno / morena':'🧑🏽','castaño / castaña':'🌰',
+ 'el pelo largo / corto':'💇','el pelo liso / rizado':'👩‍🦱','los ojos azules / marrones / verdes / negros':'👀','la barba':'🧔','el bigote':'👨',
+ 'la perilla':'🐐','las gafas':'👓','llevar':'👕','simpático / simpática':'😊','antipático / antipática':'😠','alegre':'😄',
+ 'divertido / divertida':'🤪','hablador / habladora':'🗣️','tímido / tímida':'🙈','trabajador / trabajadora':'👷','generoso / generosa':'🎁',
+ 'optimista':'🌈','ordenado / ordenada':'🗂️','puntual':'⏱️','amable':'🤗','responsable':'✅','abierto / abierta':'👐','serio / seria':'😐',
+ 'inteligente':'🧠','sociable':'🥳','creativo / creativa':'🎨','activo / activa':'🏃','deportista':'🏅','romántico / romántica':'💘',
+ 'tolerante':'🤝','aventurero / aventurera':'🧗','tranquilo / tranquila':'😌','la ropa':'👚','los pantalones / el pantalón':'👖',
+ 'los vaqueros':'👖','la camisa':'👔','la camiseta':'👕','el jersey':'🧶','la sudadera':'🧥','la cazadora':'🧥','el abrigo':'🧥',
+ 'el vestido':'👗','la falda':'👗','la blusa':'👚','el chaleco':'🦺','el chándal':'🏃','el pijama':'🛌','el camisón':'🌙','el traje':'🤵',
+ 'la ropa interior':'🩲','los calcetines':'🧦','los calzoncillos':'🩲','las bragas':'🩲','el sujetador':'👙','las medias':'🦵',
+ 'los complementos':'👜','la corbata':'👔','la pajarita':'🎀','el pañuelo':'🧣','la bufanda':'🧣','el gorro':'🧢','la gorra':'🧢',
+ 'el sombrero':'👒','los guantes':'🧤','el cinturón':'🪢','las gafas de sol':'🕶️','el bañador':'🩱','el calzado':'👞','los zapatos':'👞',
+ 'las zapatillas (de deporte)':'👟','las botas':'👢','los zapatos de tacón':'👠','las chanclas':'🩴','las sandalias':'👡',
+ 'rojo / roja':'🟥','naranja':'🟧','amarillo / amarilla':'🟨','verde':'🟩','azul':'🟦','morado / morada':'🟪','marrón':'🟫','negro / negra':'⬛',
+ 'blanco / blanca':'⬜','gris':'🩶','rosa':'🩷','la familia':'👨‍👩‍👧‍👦','el padre':'👨','la madre':'👩','los padres':'👫','el hijo / la hija':'👶',
+ 'los hijos':'👧👦','el marido':'🤵','la mujer':'👩','el hermano / la hermana':'👫','el abuelo / la abuela':'👵','los abuelos':'👴👵',
+ 'el tío / la tía':'🧔','el primo / la prima':'🧒','la pareja':'💑','el novio / la novia':'💏','el árbol genealógico':'🌳',
+ 'gustar (me gusta / me gustan)':'👍','encantar (me encanta / me encantan)':'😍','interesar (me interesa)':'🤔','A mí también.':'🙋',
+ 'A mí tampoco.':'🙅','A mí sí. / A mí no.':'↔️','querer + infinitivo':'💭','preferir + infinitivo':'⚖️','el fin de semana':'🗓️',
+ 'ir al cine':'🎬','escuchar música':'🎧','navegar por internet':'🌐','hacer fotos':'📸','pasear':'🚶','hacer deporte':'🏋️','viajar':'🧳',
+ 'conocer gente':'🤝','salir con amigos':'🍻','aprender idiomas':'🗣️','ir de excursión':'🥾','ir de compras':'🛍️','nadar':'🏊','correr':'🏃',
+ 'tomar el sol':'🌞','la película':'🎞️','el museo':'🏛️','la discoteca':'🪩','la música':'🎵','el campo':'🌾','la playa':'🏖️','los animales':'🐾',
+ 'el fútbol':'⚽','el concierto':'🎸','la exposición':'🖼️','el arte':'🎨','la política':'🗳️','el parque':'🌳','madrugar':'⏰','el atasco':'🚗',
+ 'la red social':'📱','la cuenta':'👤','la contraseña':'🔒','la fecha de nacimiento':'🎂','subir fotos':'⬆️',
+}
+NUMS = {'uno':1,'dos':2,'tres':3,'cuatro':4,'cinco':5,'seis':6,'siete':7,'ocho':8,'nueve':9,'diez':10,
+ 'once':11,'doce':12,'trece':13,'catorce':14,'quince':15,'dieciséis':16,'diecisiete':17,'dieciocho':18,
+ 'diecinueve':19,'veinte':20,'veintiuno':21,'veintidós':22,'veintitrés':23,'veinticuatro':24,'veinticinco':25,
+ 'veintiséis':26,'veintisiete':27,'veintiocho':28,'veintinueve':29,'treinta':30,'treinta y uno':31,
+ 'cuarenta':40,'cincuenta':50,'sesenta':60,'setenta':70,'ochenta':80,'noventa':90,'cien':100}
+
+# Hand-written forms where the automatic rules are not enough
+FORMS = {
+ 'ser': ['ser','soy','eres','es','somos','sois','son'],
+ 'usted': ['usted'],
+ 'tener': ['tener','tengo','tienes','tiene','tenemos','tenéis','tienen'],
+ 'uno': ['uno','un','una'],
+ 'veintiuno': ['veintiuno','veintiún'],
+ 'treinta y uno': ['treinta y uno','treinta y un'],
+ 'cien': ['cien'],
+ 'el (número de) teléfono': ['número de teléfono','teléfono','teléfonos'],
+ 'el teléfono móvil (el móvil)': ['teléfono móvil','móvil','móviles'],
+ 'el número de emergencias': ['número de emergencias'],
+ 'cargar (el móvil)': ['cargar el móvil','cargo el móvil','cargar'],
+ 'el país': ['país','países'],
+ 'Es la una.': ['es la una'],
+ 'Son las dos.': ['son las'],
+ 'y cinco / y diez': ['y cinco','y diez'],
+ 'y veinte / y veinticinco': ['y veinte','y veinticinco'],
+ 'menos cinco / menos diez': ['menos cinco','menos diez'],
+ '¿Cómo se dice ... en español?': ['cómo se dice'],
+ '¿Qué significa ...?': ['qué significa'],
+ '¿Cómo se escribe ...?': ['cómo se escribe'],
+ '(muy) bien': ['bien'], '(muy) mal': ['mal'],
+ '¿y tú?': ['y tú'],
+ 'el agua': ['agua','aguas'],
+ 'el español': ['el español','en español','un poco de español','hablo español','habla español','hablamos español','estudiamos español','estudio español','hablas español'],
+ 'el inglés': ['inglés'],
+ 'el francés': ['el francés','de francés','hablo francés','habla francés','y francés'],
+ 'el café con leche': ['café con leche','cafés con leche'],
+ 'él / ella': ['él','ella'],
+ 'el juez / la jueza': ['juez','jueza','jueces'],
+ 'el lápiz (los lápices)': ['lápiz','lápices'],
+ 'el día': ['día','días'], 'el mes': ['mes','meses'], 'el año': ['año','años'],
+ 'el reloj': ['reloj','relojes'],
+ 'regular': ['regular'],
+ 'el bar': ['bar','bares'],
+ 'el/la auxiliar de vuelo': ['auxiliar de vuelo','auxiliares de vuelo'],
+ 'dedicarse (a)': ['dedicarse','me dedico','te dedicas','se dedica','nos dedicamos','os dedicáis','se dedican'],
+ 'llamarse': ['llamarse','me llamo','te llamas','se llama','nos llamamos','os llamáis','se llaman'],
+ 'apellidarse': ['apellidarse','me apellido','te apellidas','se apellida','nos apellidamos','se apellidan'],
+ 'el Ayuntamiento': ['ayuntamiento'],
+ 'la cita previa': ['cita previa'],
+ # Unidad 2: position words without the bare "de" (it would match every "de" in the game)
+ 'encima (de)': ['encima'], 'debajo (de)': ['debajo'], 'delante (de)': ['delante'], 'detrás (de)': ['detrás'],
+ 'a la izquierda (de)': ['a la izquierda'], 'a la derecha (de)': ['a la derecha'], 'al lado (de)': ['al lado'],
+ 'enfrente (de)': ['enfrente'], 'cerca (de)': ['cerca'], 'lejos (de)': ['lejos'], 'en el centro (de)': ['en el centro'],
+ 'entre': ['entre'], 'sobre': ['sobre'], 'fuera de': ['fuera de', 'fuera del'], 'arriba / abajo': ['arriba', 'abajo'], 'muy': ['muy'], 'bastante': ['bastante', 'bastantes'],
+ '¿Puedo + infinitivo?': ['puedo', 'puedes', 'puede', 'podemos', 'podéis', 'pueden', 'poder'],
+ 'tener sed': ['tener sed', 'tengo sed', 'tienes sed', 'tiene sed', 'tenemos sed', 'tenéis sed', 'tienen sed'],
+ 'tener frío': ['tener frío', 'tengo frío', 'tienes frío', 'tiene frío', 'tenemos frío', 'tenéis frío', 'tienen frío'],
+ 'tener calor': ['tener calor', 'tengo calor', 'tienes calor', 'tiene calor', 'tenemos calor', 'tenéis calor', 'tienen calor'],
+ 'necesitar': ['necesitar', 'necesito', 'necesitas', 'necesita', 'necesitamos', 'necesitáis', 'necesitan'],
+ 'abrir': ['abrir', 'abro', 'abres', 'abre', 'abrimos', 'abrís', 'abren'],
+ 'encender': ['encender', 'enciendo', 'enciendes', 'enciende', 'encendemos', 'encendéis', 'encienden'],
+ 'buscar': ['buscar', 'busco', 'buscas', 'busca', 'buscamos', 'buscáis', 'buscan'],
+ 'compartir': ['compartir', 'comparto', 'compartes', 'comparte', 'compartimos', 'compartís', 'comparten'],
+ 'poner la calefacción': ['poner la calefacción', 'pongo la calefacción', 'pones la calefacción', 'pone la calefacción', 'calefacción'],
+ 'me apetece + infinitivo': ['me apetece', 'te apetece', 'le apetece', 'nos apetece', 'os apetece'],
+ 'aburrirse (me aburro)': ['aburrirse', 'me aburro', 'te aburres', 'se aburre', 'nos aburrimos', 'os aburrís', 'se aburren'],
+ 'ir a + lugar': ['ir a', 'ir al', 'voy a', 'voy al', 'vas a', 'vas al', 'va a', 'va al', 'vamos a', 'vamos al', 'vais a', 'vais al', 'van a', 'van al'],
+ 'ir en + transporte': ['ir en', 'voy en', 'vas en', 'va en', 'vamos en', 'vais en', 'van en', 'en metro', 'en autobús', 'en bus', 'en tren', 'en avión', 'en coche', 'en taxi', 'en bici', 'en bicicleta', 'en moto', 'en barco'],
+ 'el autobús (el bus)': ['autobús', 'autobuses', 'bus'],
+ 'el compañero / la compañera de piso': ['compañero de piso', 'compañera de piso', 'compañeros de piso', 'compañeras de piso'],
+ 'los gastos (incluidos / no incluidos)': ['gastos'],
+ 'el vaso (de agua)': ['vaso', 'vasos'],
+ 'el microondas': ['microondas'],
+ # Unidad 3: verbs conjugated, phrases with their verb forms
+ 'joven': ['joven', 'jóvenes'],
+ 'mayor': ['mayor', 'mayores'],
+ 'gris': ['gris', 'grises'],
+ 'el jersey': ['jersey', 'jerséis'],
+ 'bajo / baja (bajito)': ['bajo', 'baja', 'bajos', 'bajas', 'bajito', 'bajita', 'bajitos', 'bajitas'],
+ 'gordo / gorda (gordito)': ['gordo', 'gorda', 'gordos', 'gordas', 'gordito', 'gordita', 'gorditos', 'gorditas'],
+ 'el pelo largo / corto': ['pelo largo', 'pelo corto', 'pelo muy largo', 'pelo muy corto', 'largo', 'larga', 'largos', 'largas', 'corto', 'corta', 'cortos', 'cortas'],
+ 'el pelo liso / rizado': ['pelo liso', 'pelo rizado', 'liso', 'lisa', 'lisos', 'rizado', 'rizada', 'rizados', 'rizadas'],
+ 'los ojos azules / marrones / verdes / negros': ['ojos', 'ojo'],
+ 'llevar': ['llevar', 'llevo', 'llevas', 'lleva', 'llevamos', 'lleváis', 'llevan'],
+ 'gustar (me gusta / me gustan)': ['gusta', 'gustan', 'gustar'],
+ 'encantar (me encanta / me encantan)': ['encanta', 'encantan', 'encantar'],
+ 'interesar (me interesa)': ['interesa', 'interesan', 'interesar'],
+ 'querer + infinitivo': ['querer', 'quiero', 'quieres', 'quiere', 'queremos', 'queréis', 'quieren'],
+ 'preferir + infinitivo': ['preferir', 'prefiero', 'prefieres', 'prefiere', 'preferimos', 'preferís', 'prefieren'],
+ 'el fin de semana': ['fin de semana', 'fines de semana'],
+ 'ir al cine': ['ir al cine', 'voy al cine', 'vas al cine', 'va al cine', 'vamos al cine', 'vais al cine', 'van al cine', 'cine', 'cines'],
+ 'escuchar música': ['escuchar música', 'escucho música', 'escuchas música', 'escucha música', 'escuchamos música', 'escucháis música', 'escuchan música'],
+ 'navegar por internet': ['navegar por internet', 'navego por internet', 'navegas por internet', 'navega por internet', 'navegamos por internet', 'navegáis por internet', 'navegan por internet'],
+ 'hacer fotos': ['hacer fotos', 'hago fotos', 'haces fotos', 'hace fotos', 'hacemos fotos', 'hacéis fotos', 'hacen fotos', 'hacer una foto', 'hago una foto', 'haces una foto', 'hace una foto', 'hacemos una foto', 'hacéis una foto', 'hacen una foto', 'hacer muchas fotos', 'hago muchas fotos', 'haces muchas fotos', 'hace muchas fotos', 'hacemos muchas fotos', 'hacéis muchas fotos', 'hacen muchas fotos'],
+ 'pasear': ['pasear', 'paseo', 'paseas', 'pasea', 'paseamos', 'paseáis', 'pasean'],
+ 'viajar': ['viajar', 'viajo', 'viajas', 'viaja', 'viajamos', 'viajáis', 'viajan'],
+ 'nadar': ['nadar', 'nado', 'nadas', 'nada', 'nadamos', 'nadáis', 'nadan'],
+ 'correr': ['correr', 'corro', 'corres', 'corre', 'corremos', 'corréis', 'corren'],
+ 'madrugar': ['madrugar', 'madrugo', 'madrugas', 'madruga', 'madrugamos', 'madrugáis', 'madrugan'],
+ 'hacer deporte': ['hacer deporte', 'hago deporte', 'haces deporte', 'hace deporte', 'hacemos deporte', 'hacéis deporte', 'hacen deporte', 'hacer mucho deporte', 'hago mucho deporte', 'haces mucho deporte', 'hace mucho deporte', 'hacemos mucho deporte', 'hacéis mucho deporte', 'hacen mucho deporte'],
+ 'conocer gente': ['conocer gente', 'conozco gente', 'conoces gente', 'conoce gente', 'conocemos gente', 'conocer a gente', 'conocer gente nueva', 'conozco a mucha gente'],
+ 'salir con amigos': ['salir con amigos', 'salir con mis amigos', 'salir con tus amigos', 'salir con sus amigos', 'salir con los amigos', 'salir con amigas', 'salir con mis amigas', 'salgo con amigos', 'salgo con mis amigos', 'salgo con tus amigos', 'salgo con sus amigos', 'salgo con los amigos', 'salgo con amigas', 'salgo con mis amigas', 'sales con amigos', 'sales con mis amigos', 'sales con tus amigos', 'sales con sus amigos', 'sales con los amigos', 'sales con amigas', 'sales con mis amigas', 'sale con amigos', 'sale con mis amigos', 'sale con tus amigos', 'sale con sus amigos', 'sale con los amigos', 'sale con amigas', 'sale con mis amigas', 'salimos con amigos', 'salimos con mis amigos', 'salimos con tus amigos', 'salimos con sus amigos', 'salimos con los amigos', 'salimos con amigas', 'salimos con mis amigas', 'salís con amigos', 'salís con mis amigos', 'salís con tus amigos', 'salís con sus amigos', 'salís con los amigos', 'salís con amigas', 'salís con mis amigas', 'salen con amigos', 'salen con mis amigos', 'salen con tus amigos', 'salen con sus amigos', 'salen con los amigos', 'salen con amigas', 'salen con mis amigas'],
+ 'aprender idiomas': ['aprender idiomas', 'aprendo idiomas', 'aprendes idiomas', 'aprende idiomas', 'aprendemos idiomas', 'aprendéis idiomas', 'aprenden idiomas'],
+ 'ir de excursión': ['ir de excursión', 'voy de excursión', 'vas de excursión', 'va de excursión', 'vamos de excursión', 'vais de excursión', 'van de excursión', 'excursión', 'excursiones'],
+ 'ir de compras': ['ir de compras', 'voy de compras', 'vas de compras', 'va de compras', 'vamos de compras', 'vais de compras', 'van de compras', 'de compras'],
+ 'tomar el sol': ['tomar el sol', 'tomo el sol', 'tomas el sol', 'toma el sol', 'tomamos el sol', 'tomáis el sol', 'toman el sol'],
+ 'subir fotos': ['subir fotos', 'subir una foto', 'subir la foto', 'subir las fotos', 'subir tus fotos', 'subir mis fotos', 'subir sus fotos', 'subo fotos', 'subo una foto', 'subo la foto', 'subo las fotos', 'subo tus fotos', 'subo mis fotos', 'subo sus fotos', 'subes fotos', 'subes una foto', 'subes la foto', 'subes las fotos', 'subes tus fotos', 'subes mis fotos', 'subes sus fotos', 'sube fotos', 'sube una foto', 'sube la foto', 'sube las fotos', 'sube tus fotos', 'sube mis fotos', 'sube sus fotos', 'subimos fotos', 'subimos una foto', 'subimos la foto', 'subimos las fotos', 'subimos tus fotos', 'subimos mis fotos', 'subimos sus fotos', 'subís fotos', 'subís una foto', 'subís la foto', 'subís las fotos', 'subís tus fotos', 'subís mis fotos', 'subís sus fotos', 'suben fotos', 'suben una foto', 'suben la foto', 'suben las fotos', 'suben tus fotos', 'suben mis fotos', 'suben sus fotos'],
+ 'la red social': ['red social', 'redes sociales'],
+ 'A mí sí. / A mí no.': ['a mí sí', 'a mí no'],
+ 'el árbol genealógico': ['árbol genealógico', 'árbol'],
+ 'los pantalones / el pantalón': ['pantalones', 'pantalón'],
+ 'las zapatillas (de deporte)': ['zapatillas', 'zapatillas de deporte'],
+ 'la ropa interior': ['ropa interior'],
+ 'el hijo / la hija': ['hijo', 'hija', 'hijas'],
+ 'el padre': ['padre'],
+ 'el abuelo / la abuela': ['abuelo', 'abuela', 'abuelas'],
+}
+
+def strip_accents(s):
+    return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn')
+
+def plural(w):
+    if w.endswith('s') and not w.endswith('és'): return []
+    if re.search(r'[aeiouáéó]$', w): return [w + 's']
+    if re.search(r'[íú]$', w): return [w + 'es', w + 's']
+    if w.endswith('z'): return [w[:-1] + 'ces']
+    m = re.search(r'([áéíóú])([ns])$', w)
+    if m:
+        base = w[:-2] + strip_accents(m.group(1)) + m.group(2)
+        return [base + 'es']
+    return [w + 'es']
+
+def conj(v):
+    refl = v.endswith('se')
+    if refl: v = v[:-2]
+    st, end = v[:-2], v[-2:]
+    tab = {'ar':['o','as','a','amos','áis','an'],'er':['o','es','e','emos','éis','en'],'ir':['o','es','e','imos','ís','en']}
+    if end not in tab: return [v]
+    return [v] + [st + e for e in tab[end]]
+
+AMBIG = {'como','camino'}
+NOPLURAL = {'Pronouns','Greetings and goodbyes','In class','Numbers','Time and calendar','Question words','Key verbs'}
+ARTS = r'^(el|la|los|las|un|una|el/la)\s+'
+
+def forms_for(es, topic):
+    if es in FORMS: return FORMS[es]
+    s = es.strip()
+    s = re.sub(r'[¡!¿?.]', '', s).strip()
+    s = re.sub(r'\bel/la\s+', '', s)
+    out = []
+    # parentheses: optional bits / alternatives
+    paren = re.findall(r'\(([^)]*)\)', s)
+    core = re.sub(r'\s*\([^)]*\)\s*', ' ', s).strip()
+    alts = [a.strip() for a in core.split('/')]
+    for p in paren:
+        p2 = re.sub(ARTS, '', p.strip())
+        if p2 and p2 not in ('a',) and not p2.startswith('de '): alts.append(p2)
+    for a in alts:
+        a = re.sub(ARTS, '', a).strip()
+        if not a: continue
+        if re.fullmatch(r'[a-záéíóúñü]+(ar|er|ir)(se)?', a) and topic in ('Key verbs',) :
+            out += [f for f in conj(a) if f not in AMBIG]
+        else:
+            out.append(a.lower())
+            if ' ' not in a and topic not in NOPLURAL:
+                out += plural(a.lower())
+    seen=[]; [seen.append(x) for x in out if x not in seen]
+    return seen
+
+rows = list(csv.DictReader(open(SRC, encoding='utf-8')))
+entries = []
+for i, r in enumerate(rows):
+    unit = r['Unit']
+    u = 0 if unit.startswith('Extra') else int(unit.split()[-1])
+    es = r['Spanish']
+    e = {'id': i, 'es': es, 'en': r['English'], 'u': u, 'topic': r['Topic'], 'core': r['Level'] == 'core',
+         'pic': EMOJI.get(es, ''), 'forms': forms_for(es, r['Topic'])}
+    if es in NUMS: e['num'] = NUMS[es]
+    entries.append(e)
+
+with open(OUT, 'w', encoding='utf-8') as f:
+    f.write('// Generated from 03_Vocabulario_A1_flashcards.csv by tools/gen_vocab.py\n')
+    f.write('const VOCAB = ' + json.dumps(entries, ensure_ascii=False) + ';\n')
+print(len(entries), 'entries;', sum(1 for e in entries if e['u']==1), 'in Unit 1;',
+      sum(1 for e in entries if e['u']==1 and not e['pic'] and 'num' not in e), 'U1 without picture')

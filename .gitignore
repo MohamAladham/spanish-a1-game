@@ -1,0 +1,9 @@
+# recorded voices (82 MB): regenerate with tools/gen_audio.py; without them the game uses the browser's Spanish voice
+dist/audio/
+.DS_Store
+__pycache__/
+node_modules/
+# project rules and working docs stay local
+docs/
+CLAUDE.md
+RULES.md
