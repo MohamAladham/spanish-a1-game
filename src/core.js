@@ -19,6 +19,8 @@ const DEFAULT_SAVE = () => ({
   boss: {},       // world -> true once its language "boss" is won
   diary: {},      // 📔 world -> { slotId: option index } (Mi diario)
   cards: {},      // 🗺️ postcard id -> 1 once seen
+  // 🔁 Repaso del día (spaced repetition). items: key ('v' + album id, or 'w:' + tapped word) -> { b: box 0–5, due, last: day numbers, seen, miss }
+  review: { v: 1, items: {}, days: {} },   // days: 'YYYY-MM-DD' -> { n: cards answered, nu: new album words, ok: 👍 }
   settings: { rate: 0.95, slow: false, showEN: false, tu: true },   // tu = 🗣️ Tu turno (shadowing) on chosen lines
 });
 let SAVE = DEFAULT_SAVE();
@@ -31,7 +33,12 @@ function loadSave() {
       SAVE.settings = Object.assign(DEFAULT_SAVE().settings, old.settings || {});   // new settings keys get defaults too
     }
   } catch (e) { /* storage blocked: play without saving */ }
+  // review is nested too: an old or partial one keeps what it has and gets the missing parts
+  const R = SAVE.review && typeof SAVE.review === 'object' ? SAVE.review : {};
+  SAVE.review = Object.assign(DEFAULT_SAVE().review, R);
+  for (const k of ['items', 'days']) if (!SAVE.review[k] || typeof SAVE.review[k] !== 'object') SAVE.review[k] = {};
   try { migrateWords(); } catch (e) {}
+  try { migrateReview(); } catch (e) {}
   try { if (typeof migrateExtras === 'function') migrateExtras(); } catch (e) {}
 }
 function persist() {
@@ -193,7 +200,8 @@ function recordWord(word, ctx) {
   if (word === k) e.w = word;           // prefer the lowercase spelling once it has been seen
   e.en = glossFor(k) || e.en || '';
   e.n = (e.n || 0) + 1; e.last = now; if (!e.first) e.first = now;
-  if ((e.ok || 0) >= 2) e.ok = 1;         // tapped again after "ya la sé": back on the list
+  if ((e.ok || 0) >= 2) e.ok = 1;         // (legacy field of the old Repaso: kept, no longer read)
+  reviewTapped(k);                        // you needed the English: the word is due today
   if (!Array.isArray(e.ctx)) e.ctx = [];
   if (ctx && ctx.es) {
     const c = { es: ctx.es, en: ctx.en || '', who: ctx.who || '', where: ctx.where || '' };
@@ -203,21 +211,136 @@ function recordWord(word, ctx) {
   return e;
 }
 function wordList() { return Object.entries(SAVE.words || {}).map(([key, e]) => Object.assign({ key, n: 0, ok: 0, ctx: [] }, e)); }
-// Words still to learn (ok < 2), most useful first: many taps, low ok, not seen for the longest time.
-// Repaso uses it; later worlds can use it to bring these words back in their dialogue.
+// Words to bring back in later worlds' dialogue (ambient lines, favours): words DUE for review first (most overdue),
+// then the lowest box, then the most taps. Learned words that aren't due are left out.
+// Each: { key (lowercase word: the tapped spelling, or the album entry), w, en, n (taps), b, due, tapped, item, vid? (album id) }.
+// Test a line with focusHit(): album items match every form (tengo, tienes → tener).
 function getFocusWords(n = 8) {
-  return wordList().filter(e => (e.ok || 0) < 2)
-    .sort((a, b) => b.n - a.n || (a.ok || 0) - (b.ok || 0) || (a.last || 0) - (b.last || 0))
+  const t = today(), taps = tapsByItem();
+  return Object.entries(SAVE.review.items).map(([k, it]) => reviewInfo(k, it, taps))
+    .filter(x => x && (x.due <= t || x.b < LEARNED_BOX))
+    .sort((a, b) => (b.due <= t) - (a.due <= t) || (a.due <= t ? a.due - b.due : 0) || a.b - b.b || b.n - a.n)
     .slice(0, n);
 }
-// Candidates [{ es, ... }] with the ones that hold a tapped word first (each gets hl = that word), the rest shuffled.
+// the focus word that `text` contains, as the lowercase token to highlight (UI.richText hl), or null
+function focusHit(text, focus) {
+  const t = tokens(text); let ids = null;
+  for (const f of focus || []) {
+    if (f.vid == null) { if (t.includes(f.key)) return f.key; continue; }
+    ids = ids || matchEntries(text);
+    if (ids.includes(f.vid)) return hlToken(text, f.vid);
+  }
+  return null;
+}
+// the first token of `text` where one of the album entry's forms starts
+function hlToken(text, vid) {
+  const t = tokens(text);
+  for (const f of VOCAB[vid].forms) {
+    const ft = tokens(f); if (!ft.length) continue;
+    for (let i = 0; i + ft.length <= t.length; i++) if (ft.every((x, k) => t[i + k] === x)) return t[i];
+  }
+  return null;
+}
+// Candidates [{ es, ... }] with the ones that hold a focus word first (each gets hl = that word), the rest shuffled.
 // Favours use it to pick which neighbour, item or place to ask about.
 function focusFirst(cands, n) {
-  const focus = getFocusWords(8).map(e => e.key);
-  const sc = shuffle(cands).map(c => { const t = tokens(T(c.es || c.say || '')), hit = focus.find(f => t.includes(f)); return Object.assign({}, c, hit ? { hl: hit } : {}); });
+  const focus = getFocusWords(8);
+  const sc = shuffle(cands).map(c => { const hit = focusHit(T(c.es || c.say || ''), focus); return Object.assign({}, c, hit ? { hl: hit } : {}); });
   sc.sort((a, b) => (b.hl ? 1 : 0) - (a.hl ? 1 : 0));
   return n ? sc.slice(0, n) : sc;
 }
+
+// ---------- spaced repetition: every word you met comes back after 1, 3, 7, 21 and 60 days ----------
+// 👍 moves a word up one box; 🤔 puts it back in box 0 (due tomorrow). Nothing is ever deleted, and mistakes cost nothing.
+const REVIEW_DAYS = [1, 3, 7, 21, 60];   // 👍 in box b → box b+1, back in REVIEW_DAYS[b] days (box 5: every 60 days)
+const LEARNED_BOX = 4;                    // "learned" = it came back after a 7-day gap and you still understood it
+const ROUND_MAX = 15, NEW_PER_DAY = 10;   // one Repaso del día ≈ 5 minutes
+// local calendar days since 1970 (DBG.dayShift moves "today", for tests)
+function today() {
+  const d = new Date(), shift = (typeof window !== 'undefined' && window.DBG && +window.DBG.dayShift) || 0;
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) + shift;
+}
+function dayStr(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+// one schedule item per meaning: a tapped word that is an album entry shares that entry's item ('v' + id)
+function reviewKey(word) {
+  const k = String(word || '').toLowerCase();
+  if (GLOSS[k]) return 'w:' + k;
+  if (!FORM_INDEX) buildIndex();
+  const c = FORM_INDEX.get(k), one = c && c.find(f => f.toks.length === 1);
+  return one ? 'v' + one.id : 'w:' + k;
+}
+// item key -> { taps, words: [tapped word keys] }
+function tapsByItem() {
+  const m = {};
+  for (const [k, e] of Object.entries(SAVE.words || {})) {
+    if (skipWord(k)) continue;
+    const key = reviewKey(k), r = m[key] || (m[key] = { taps: 0, words: [] });
+    r.taps += +e.n || 0; r.words.push(k);
+  }
+  return m;
+}
+function reviewInfo(key, it, taps) {
+  const tp = (taps || tapsByItem())[key];
+  const vid = key[0] === 'v' ? +key.slice(1) : null;
+  if (vid != null && !VOCAB[vid]) return null;
+  const word = tp ? tp.words[0] : vid == null ? key.slice(2) : null;
+  const w = word || VOCAB[vid].es;
+  const en = vid != null ? VOCAB[vid].en : (((SAVE.words || {})[word] || {}).en || glossFor(word) || '');
+  const o = { key: w.toLowerCase(), item: key, w, en, n: tp ? tp.taps : 0, tapped: !!tp, b: it ? it.b : 0, due: it ? it.due : today() };
+  if (vid != null) o.vid = vid;
+  return o;
+}
+// old saves: every tapped word gets an item from the old 👍 count (0 → box 0 today, 1 → box 1 today, "learned" → box 2 in 3 days)
+function migrateReview() {
+  const R = SAVE.review, t = today();
+  for (const [k, e] of Object.entries(SAVE.words || {})) {
+    if (skipWord(k)) continue;
+    const key = reviewKey(k);
+    if (R.items[key]) continue;
+    const ok = +e.ok || 0;
+    R.items[key] = ok >= 2 ? { b: 2, due: t + 3, last: 0, seen: 0, miss: 0 } : { b: ok >= 1 ? 1 : 0, due: t, last: 0, seen: 0, miss: 0 };
+  }
+}
+// a word tapped for its English: due today (and back to box 1 at most)
+function reviewTapped(word) {
+  if (!SAVE.review) return;
+  const key = reviewKey(word), t = today(), it = SAVE.review.items[key];
+  if (!it) SAVE.review.items[key] = { b: 0, due: t, last: 0, seen: 0, miss: 0 };
+  else if (it.due > t || it.b > 1) { it.b = Math.min(it.b, 1); it.due = t; }
+}
+// today's round: due items (most overdue first, tapped words first), then new album words you met (≤ NEW_PER_DAY a day)
+function reviewQueue(max = ROUND_MAX) {
+  const R = SAVE.review, t = today(), taps = tapsByItem();
+  const due = Object.entries(R.items).filter(([k, it]) => it.due <= t && (k[0] !== 'v' || VOCAB[+k.slice(1)]))
+    .sort((a, b) => a[1].due - b[1].due || !!taps[b[0]] - !!taps[a[0]] || a[1].b - b[1].b).map(([k]) => k).slice(0, max);
+  const room = Math.min(max - due.length, NEW_PER_DAY - ((R.days[dayStr(t)] || {}).nu || 0));
+  if (room <= 0) return due;
+  // album entries that are already in the schedule as a tapped word ('w:semana' = la semana) don't come twice
+  const tappedIds = new Set();
+  if (!FORM_INDEX) buildIndex();
+  for (const k of Object.keys(taps)) if (k.startsWith('w:')) for (const f of FORM_INDEX.get(k.slice(2)) || []) if (f.toks.length === 1) tappedIds.add(f.id);
+  const fresh = VOCAB.filter(v => v.u >= 1 && SAVE.exp[v.id] && !R.items['v' + v.id] && !tappedIds.has(v.id))
+    .sort((a, b) => a.u - b.u || b.core - a.core || SAVE.exp[a.id] - SAVE.exp[b.id] || a.id - b.id);
+  return due.concat(fresh.slice(0, room).map(v => 'v' + v.id));
+}
+// one answer: good = 👍 (understood), false = 🤔. Returns the item.
+function reviewAnswer(key, good) {
+  const R = SAVE.review, t = today(), isNew = !R.items[key];
+  const it = R.items[key] || (R.items[key] = { b: 0, due: t, last: 0, seen: 0, miss: 0 });
+  it.seen = (it.seen || 0) + 1; it.last = t;
+  if (good && isNew && key[0] === 'v') { it.b = 3; it.due = t + REVIEW_DAYS[3]; }   // met in the story, never needed English: 21 days
+  else if (good) { it.due = t + REVIEW_DAYS[Math.min(it.b, REVIEW_DAYS.length - 1)]; it.b = Math.min(5, it.b + 1); }
+  else { it.b = 0; it.due = t + 1; it.miss = (it.miss || 0) + 1; }
+  const d = R.days[dayStr(t)] || (R.days[dayStr(t)] = { n: 0, nu: 0, ok: 0 });
+  d.n++; if (isNew) d.nu++; if (good) d.ok++;
+  return it;
+}
+// Mis palabras: "✓ Ya la sé" = reviewSet(key, 4, 21) · "↩︎ Otra vez" = reviewSet(key, 0, 0)
+function reviewSet(key, b, inDays) {
+  const it = SAVE.review.items[key] || (SAVE.review.items[key] = { b: 0, due: 0, last: 0, seen: 0, miss: 0 });
+  it.b = b; it.due = today() + inDays;
+}
+function reviewDoneToday() { return ((SAVE.review.days[dayStr(today())] || {}).n || 0) > 0; }
 
 // Listening gets a little faster from World 5 on (9 = La Gran Gymkhana). Used by Dialogue and mgBar, not by Voice:
 // 🐢 (rate 0.75) and the slow setting still work everywhere.

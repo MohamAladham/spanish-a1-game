@@ -190,7 +190,7 @@ button .sub { display: block; font-size: .62em; font-weight: 400; color: #5b6475
 .copywrap { width: 100%; max-width: 40em; }
 .copybox { width: 100%; height: 8em; font: .7em ui-monospace, Menlo, monospace; border-radius: .5em; border: .12em solid #cbbd9f; padding: .4em; user-select: text; -webkit-user-select: text; }
 .node.repaso { background: #cfe8ff; }
-.repaso .who .cnt { margin-left: auto; margin-right: 3em; color: #5b6475; font-weight: 700; }
+.repaso .who .cnt { margin-left: auto; margin-right: 4.2em; color: #5b6475; font-weight: 700; }
 .repaso .xbtn { position: absolute; top: .4em; right: .5em; }
 .repaso .say.bigword { font-size: 2em; color: var(--red); }
 .wgl { display: none; margin-top: .3em; background: #fff3c4; border-radius: .4em; padding: .2em .5em; }
@@ -204,6 +204,27 @@ button .sub { display: block; font-size: .62em; font-weight: 400; color: #5b6475
 .repasofin { background: rgba(255,248,234,.95); text-align: center; }
 .repasofin .bigpic { font-size: 3em; }
 .repasofin p { margin: 0; }
+/* 🔁 Repaso del día: listen, then tap the meaning */
+.node.repaso.today { background: #d5f5e3; }
+.repaso .rq { margin-top: .35em; font-weight: 700; color: #34405a; font-size: .9em; }
+.repaso .rq b { color: var(--red); }
+.repaso .rq .sub { display: inline; margin-left: .5em; }
+.answers.ropts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); }
+.ropt { display: flex; align-items: center; gap: .4em; text-align: left; background: #fff; font-weight: 700; line-height: 1.15; }
+.ropt .num { font-size: .7em; color: #8a94a6; }
+.ropt .rpic { font-size: 1.3em; }
+.ropt .ren { flex: 1; }
+.ropt.good { background: #d5f5e3; border-color: var(--teal); }
+.ropt.bad { background: #fde2c8; }
+.ropt:disabled, .repaso .no:disabled { cursor: default; opacity: 1; }
+.ropt:disabled:not(.good):not(.bad), .repaso .no:disabled { opacity: .55; }
+.rnext { margin-top: .35em; font-weight: 800; color: var(--teal); font-size: .9em; }
+.rnext .sub { display: inline; margin-left: .5em; }
+.rtools { display: flex; gap: .4em; margin-top: .4em; flex-wrap: wrap; }
+.rtools .nextb { flex: 1; font-weight: 800; background: var(--gold); }
+.wfoot { display: flex; align-items: center; gap: .5em; flex-wrap: wrap; }
+.wfoot .wnext { flex: 1; }
+.wfoot .wnext .sub, .repasofin p .sub { display: block; }
 
 /* ===== World 2+: map switcher, kits ===== */
 .wsw { display: flex; align-items: center; gap: .5em; }
@@ -387,6 +408,32 @@ button .sub { display: block; font-size: .62em; font-weight: 400; color: #5b6475
 .edecor { position: absolute; transform: translate(-50%, -50%); pointer-events: none; z-index: 1; }
 .eitem { position: absolute; left: .5em; top: .4em; width: 3.2em; height: 3.2em; background: #fff; border-radius: .6em; display: grid; place-items: center; font-size: 1.4em; z-index: 3; box-shadow: 0 .15em 0 rgba(0,0,0,.18); }
 .eitem svg { width: 2.4em; height: 2.4em; }
+/* World 4: Escena groups + door signs, Secuencia (picture cards), Horario (the week) */
+.egroup { display: flex; gap: .05em; align-items: flex-end; }
+.egroup .eperson svg { height: 6.2em; }
+.esign { display: flex; flex-direction: column; align-items: center; background: #fdfefe; border: .12em solid #263248; border-radius: .35em; padding: .15em .45em; font-size: .74em; line-height: 1.15; }
+.esign b { color: var(--red); font-size: 1.1em; }
+.escene.plaza { background: linear-gradient(#cfe3f2 0 18%, #a5432f 18% 70%, #c8b9a6 70%); }
+.escene.class { background: linear-gradient(#f3e4c8 0 60%, #d8c3a0 60%); }
+.secuencia, .horario { justify-content: flex-start; padding-top: 4.6em; gap: .4em; }
+.seqwrap, .hwrap { display: flex; flex-direction: column; gap: .5em; width: 94%; flex: 1; min-height: 0; align-items: center; background: rgba(255,248,234,.92); border-radius: .7em; padding: .5em; }
+.seqrow, .seqtray { display: flex; flex-wrap: wrap; gap: .5em; justify-content: center; width: 100%; }
+.seqslot { position: relative; width: 4.6em; height: 4.6em; border: .15em dashed #c9b48a; border-radius: .6em; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.seqslot.ok { border: .15em solid var(--teal); background: #d5f5e3; }
+.seqn { position: absolute; top: .1em; left: .3em; font-size: .75em; font-weight: 900; color: #b89a6a; }
+.seqpic { font-size: 2.1em; line-height: 1; }
+.seqcap { font-size: .72em; font-weight: 800; }
+.seqcard { width: 4.2em; height: 4.2em; min-height: 44px; background: #fff3c4; display: grid; place-items: center; padding: 0; }
+.seqcard.no { opacity: .6; }
+.hwrap { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; }
+.hcard { margin-top: 0; padding: .2em .8em; }
+.hgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: .3em; width: 100%; }
+.hday { display: flex; flex-direction: column; align-items: center; gap: .1em; min-height: 5.6em; padding: .3em .1em; background: #fff; }
+.hday.on { background: #ffe9a8; outline: .18em solid var(--red); }
+.hday.never { background: #f6e1e1; }
+.hday.never.on { background: #f5b7b1; }
+.hname { font-size: 1.15em; } .hfull { font-size: .62em; font-weight: 700; color: #6b5a3a; }
+.hpics { font-size: 1.15em; line-height: 1.1; word-break: break-all; }
 /* 📮 Favores */
 .node.favores { background: #ffe2c4; }
 .node .newb, .newb { position: absolute; top: -.5em; left: -.3em; background: var(--red); color: #fff; border-radius: .8em; padding: 0 .4em; font-size: .7em; font-weight: 800; }

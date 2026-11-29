@@ -590,11 +590,11 @@ const W2_AMBIENT = [
   { w: 'vecino', es: 'Mi profesora de español habla muy rápido. ¡Uf!', en: 'My Spanish teacher speaks really fast. Phew!' },
 ];
 const W2_AMB_SLOTS = ['w2amb0', 'w2amb1', 'w2amb2', 'w2amb3', 'w2amb4', 'w2amb5'];
-// fills SCRIPTS.w2amb0..5: lines that hold your tapped words first, the rest at random
+// fills SCRIPTS.w2amb0..5: lines that hold your focus words (due for review / tapped) first, the rest at random
 function w2Ambient() {
-  const focus = getFocusWords(8).map(e => e.key);
+  const focus = getFocusWords(8);
   const scored = shuffle(W2_AMBIENT).map(l => {
-    const t = tokens(l.es), hit = focus.find(f => t.includes(f));
+    const hit = focusHit(l.es, focus);
     return { l, hit, s: hit ? 1 : 0 };
   }).sort((a, b) => b.s - a.s);
   W2_AMB_SLOTS.forEach((k, i) => {

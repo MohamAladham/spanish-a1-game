@@ -26,28 +26,57 @@ function migrateExtras() {
 }
 
 // ---------- 🗣️ Tu turno (shadowing): hear the line, say it aloud, hear it again. No microphone. ----------
+// A tapped word, 🔊 or 🐢 cuts the line, and Voice then calls onend at once (by design: callers never wait forever).
+// So every step checks busy() and waits for silence instead of trusting onend alone. Voice itself is untouched.
 const TuTurno = {
-  // called when the line has been said; box._line tells whether the dialogue is still on that line
-  run(box, es, v, rate) {
+  // is a recorded clip or the browser voice playing right now?
+  busy() {
+    const a = Voice.audio;
+    return !!Voice._finish && (!!(a && !a.paused && !a.ended) || ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)));
+  },
+  // fn() once nothing has played for ~0.3 s (at most ~12 s: some browsers never report the end of the browser voice)
+  quiet(live, fn) {
+    let calm = 0, n = 0;
+    const tick = () => { if (!live()) return; calm = this.busy() ? 0 : calm + 1; if (calm >= 2 || ++n > 80) fn(); else setTimeout(tick, 150); };
+    setTimeout(tick, 150);
+  },
+  // called by Dialogue instead of Voice.say for a `tu` line; box._line tells whether the dialogue is still on that line
+  start(box, es, v, rate) {
     const tok = box._line;
     const live = () => box.isConnected && box._line === tok && box.style.display !== 'none';
-    if (!live()) return;
-    const ms = Math.min(7000, 1600 + es.length * 75);
+    // the pause to repeat: longer for long lines and with 🐢 slow voice on, never shorter in the faster later worlds
+    const ms = Math.min(9000, (1600 + es.length * 75) / Math.min(1, (rate || 1) * (SAVE.settings.slow ? 0.75 : 1)));
     const fill = el('div', { class: 'tufill' });
     const msg = el('span', { class: 'tumsg' });
     const strip = el('div', { class: 'tuturno' }, el('span', { class: 'tuic' }, '🗣️'), msg, el('div', { class: 'tubar' }, fill));
     const say = (es2, en2) => { msg.innerHTML = ''; msg.append(UI.richText(es2, null), el('small', { class: 'sub' }, en2)); };
-    say('¡Tu turno! Repite en voz alta.', 'Your turn: say it aloud.');
+    const phase = p => { window.DBG = Object.assign(window.DBG || {}, { tu: { es, phase: p } }); };
     const old = box.querySelector('.tuturno'); if (old) old.remove();
-    box.append(strip);
-    window.DBG = Object.assign(window.DBG || {}, { tu: { es, phase: 'you' } });
-    requestAnimationFrame(() => { fill.style.transition = `width ${ms}ms linear`; fill.style.width = '100%'; });
-    setTimeout(() => {
-      if (!live()) return;
-      strip.classList.add('again'); say('Escucha otra vez.', 'Listen again.');
-      window.DBG.tu.phase = 'again';
-      Voice.say(es, { v, rate, onend: () => { if (!live()) return; strip.classList.add('done'); say('¡Muy bien!', 'Well done!'); window.DBG.tu.phase = 'done'; } });
-    }, ms);
+    // 1. listen (the strip is there from the start, so you know to wait before tapping ▶)
+    say('Escucha.', 'Listen.'); box.append(strip); phase('listen');
+    Voice.say(es, { v, rate, onend: () => live() && this.quiet(live, you) });
+    // 2. your turn: the bar fills while it's quiet and starts again if something plays (🔊, a tapped word)
+    function you() {
+      strip.className = 'tuturno'; say('¡Tu turno! Repite en voz alta.', 'Your turn: say it aloud.'); phase('you');
+      let left = ms;
+      fill.style.transition = 'width 100ms linear'; fill.style.width = '0';
+      const tick = () => {
+        if (!live()) return;
+        left = TuTurno.busy() ? ms : left - 100;
+        fill.style.width = (100 * (1 - left / ms)) + '%';
+        if (left <= 0) again(); else setTimeout(tick, 100);
+      };
+      setTimeout(tick, 100);
+    }
+    // 3. the line again; if it was cut, it plays once more after the interruption
+    function again() {
+      strip.className = 'tuturno again'; say('Escucha otra vez.', 'Listen again.'); phase('again');
+      Voice.say(es, { v, rate, onend: () => {
+        if (!live()) return;
+        if (TuTurno.busy()) { TuTurno.quiet(live, again); return; }
+        strip.className = 'tuturno done'; say('¡Muy bien!', 'Well done!'); phase('done');
+      } });
+    }
   },
 };
 
@@ -183,6 +212,8 @@ function Escena(def, done) {
     if (t.bld) kids.push(el('span', { class: 'ebld', style: `height:${t.bld.h || 8}em;background:${t.bld.c || '#8a6f5c'}` },
       Array.from({ length: Math.max(2, Math.floor((t.bld.h || 8) / 1.5)) * 2 }, () => el('i', { style: `background:${t.bld.win || '#ffe9a8'}` }))));
     if (t.p) kids.push(el('span', { class: 'eperson', html: personSVG(t.p) }));
+    if (t.ps) kids.push(el('span', { class: 'egroup' }, t.ps.map(q => el('span', { class: 'eperson', html: personSVG(q) }))));   // a group (W4 ¿Quién lo dice?)
+    if (t.sign) { t.sign.forEach(l => countExposure(l)); kids.push(el('span', { class: 'esign' }, t.sign.map((l, i) => el(i ? 'span' : 'b', {}, l)))); }   // a door sign (W4 opening hours)
     if (t.clock) { const c = el('canvas', { width: '120', height: '120', class: 'eclock' }); drawClock(c.getContext('2d'), 60, 60, 50, t.clock[0], t.clock[1]); kids.push(c); }
     if (t.pic) kids.push(el('span', { class: 'epic', style: t.size ? `font-size:${t.size}em` : '' }, t.pic));
     if (t.num != null) kids.push(el('span', { class: 'enum' }, String(t.num)));

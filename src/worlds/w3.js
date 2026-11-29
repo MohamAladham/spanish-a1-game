@@ -765,10 +765,10 @@ const W3_AMB_SLOTS = ['w3amb0', 'w3amb1', 'w3amb2', 'w3amb3'];
 // fills SCRIPTS.w3amb0..3 for one level: lines that hold your tapped words first, the rest at random.
 // The speaker is the NPC standing in that slot (paseantes in the Retiro, neighbours on the rooftops).
 function w3Ambient(level) {
-  const focus = getFocusWords(8).map(e => e.key);
+  const focus = getFocusWords(8);   // due for review / tapped
   const slots = LEVELS[level].npcs.filter(n => /^w3amb/.test(n[2]));
   const pool = W3_AMBIENT.filter(l => slots.some(n => n[1] === l.w));
-  const scored = shuffle(pool).map(l => { const t = tokens(l.es), hit = focus.find(f => t.includes(f)); return { l, hit, s: hit ? 1 : 0 }; }).sort((a, b) => b.s - a.s);
+  const scored = shuffle(pool).map(l => { const hit = focusHit(l.es, focus); return { l, hit, s: hit ? 1 : 0 }; }).sort((a, b) => b.s - a.s);
   slots.forEach(([, id, key], i) => {
     const mine = scored.filter(x => x.l.w === id), x = mine[i % mine.length] || scored[i % scored.length];
     SCRIPTS[key] = [{ w: id, es: x.l.es, en: x.l.en, hl: x.hit }];

@@ -73,6 +73,30 @@ const Stage = {
       for (let i = 0; i < 12; i++) { const x = 50 + i * 80; emoji(ctx, ['🎈', '🎉', '🎈'][i % 3], x, 120 + Math.sin(Math.PI * x / VW) * 60 + Math.sin(t * 2 + i) * 4, 30); }
       emoji(ctx, '🎂', 870, 345, 54); emoji(ctx, '🪴', 70, 345, 60);
       label(ctx, this.board || '¡Feliz cumpleaños!', 480, 40, 20, '#fff', 'rgba(192,57,43,.85)');
+    } else if (b === 'metro') {
+      // a metro station: tiled vault, the station name, the platform edge and a train passing
+      ctx.fillStyle = '#e9edf0'; ctx.fillRect(0, 0, VW, VH);
+      ctx.strokeStyle = 'rgba(40,60,80,.12)'; ctx.lineWidth = 1;
+      for (let x = 0; x < VW; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 330); ctx.stroke(); }
+      for (let y = 0; y < 330; y += 12) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VW, y); ctx.stroke(); }
+      ctx.fillStyle = '#1f4e9c'; ctx.fillRect(0, 150, VW, 40);
+      label(ctx, this.board || 'SOL', 480, 170, 24, '#fff');
+      const tx = ((t * 260) % 2400) - 1200;
+      ctx.fillStyle = '#c0392b'; rr(ctx, tx, 236, 900, 96, 14); ctx.fill();
+      ctx.fillStyle = '#d6eaf8'; for (let i = 0; i < 8; i++) { rr(ctx, tx + 30 + i * 108, 252, 70, 40, 6); ctx.fill(); }
+      ctx.fillStyle = '#f4d03f'; ctx.fillRect(0, 336, VW, 8);
+      ctx.fillStyle = '#9aa3ab'; ctx.fillRect(0, 344, VW, 196);
+    } else if (b === 'plaza') {
+      // Plaza Mayor: red facades with arches and balconies, cobbles, a TV camera
+      sky(ctx, 'day', t * 6);
+      ctx.fillStyle = '#a5432f'; ctx.fillRect(0, 70, VW, 300);
+      ctx.fillStyle = '#5a2a1f'; for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) { ctx.fillRect(30 + i * 78, 96 + j * 62, 26, 38); }
+      ctx.strokeStyle = '#2c1a14'; ctx.lineWidth = 3; for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.moveTo(24 + i * 78, 136 + j * 62); ctx.lineTo(62 + i * 78, 136 + j * 62); ctx.stroke(); }
+      ctx.fillStyle = '#3b1f17'; for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.moveTo(14 + i * 80, 372); ctx.lineTo(14 + i * 80, 300); ctx.arc(44 + i * 80, 300, 30, Math.PI, 0); ctx.lineTo(74 + i * 80, 372); ctx.fill(); }
+      ctx.fillStyle = '#c8b9a6'; ctx.fillRect(0, 372, VW, 168);
+      ctx.strokeStyle = 'rgba(80,60,40,.18)'; ctx.lineWidth = 2; for (let x = 0; x < VW; x += 30) { ctx.beginPath(); ctx.moveTo(x, 372); ctx.lineTo(x - 40, VH); ctx.stroke(); }
+      emoji(ctx, '🎥', 880, 330, 46);
+      label(ctx, this.board || 'PLAZA MAYOR', 480, 40, 20, '#fff', 'rgba(90,42,31,.85)');
     } else if (b === 'tower') {
       sky(ctx, 'evening', t * 20);
     } else {

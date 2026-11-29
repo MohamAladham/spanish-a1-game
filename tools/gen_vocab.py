@@ -222,6 +222,117 @@ FORMS = {
  'el abuelo / la abuela': ['abuelo', 'abuela', 'abuelas'],
 }
 
+# Unidad 4: present tense of every verb (regular + irregular), reflexives with their pronoun, phrases with their verb forms.
+# Reflexive forms are always two tokens ("me pongo"), so a bare "pongo" still glosses as poner.
+def _pres(*f): return list(f)
+PRON = ['me', 'te', 'se', 'nos', 'os', 'se']
+def _refl(inf, six, rest=''):
+    r = (' ' + rest) if rest else ''
+    out = [inf + r] + [p + ' ' + f + r for p, f in zip(PRON, six)]
+    out += [inf[:-2] + p + r for p in ('me', 'te', 'nos', 'os')]   # levantarme, levantarte...
+    return out
+def _phr(inf, six, rest): return [inf + ' ' + rest] + [f + ' ' + rest for f in six]
+_AR = lambda st: [st + e for e in ('o', 'as', 'a', 'amos', 'áis', 'an')]
+_ER = lambda st: [st + e for e in ('o', 'es', 'e', 'emos', 'éis', 'en')]
+_IR = lambda st: [st + e for e in ('o', 'es', 'e', 'imos', 'ís', 'en')]
+V4 = {
+ 'levantar': _AR('levant'), 'duchar': _AR('duch'), 'vestir': ['visto', 'vistes', 'viste', 'vestimos', 'vestís', 'visten'],
+ 'lavar': _AR('lav'), 'peinar': _AR('pein'), 'hacer': ['hago', 'haces', 'hace', 'hacemos', 'hacéis', 'hacen'],
+ 'coger': ['cojo', 'coges', 'coge', 'cogemos', 'cogéis', 'cogen'], 'empezar': ['empiezo', 'empiezas', 'empieza', 'empezamos', 'empezáis', 'empiezan'],
+ 'salir': ['salgo', 'sales', 'sale', 'salimos', 'salís', 'salen'], 'volver': ['vuelvo', 'vuelves', 'vuelve', 'volvemos', 'volvéis', 'vuelven'],
+ 'ver': ['veo', 'ves', 've', 'vemos', 'veis', 'ven'], 'cenar': _AR('cen'), 'acostar': ['acuesto', 'acuestas', 'acuesta', 'acostamos', 'acostáis', 'acuestan'],
+ 'terminar': _AR('termin'), 'quedar': _AR('qued'), 'tomar': _AR('tom'), 'descansar': _AR('descans'),
+ 'dormir': ['duermo', 'duermes', 'duerme', 'dormimos', 'dormís', 'duermen'], 'limpiar': _AR('limpi'), 'ordenar': _AR('orden'),
+ 'montar': _AR('mont'), 'mirar': _AR('mir'), 'leer': _ER('le'), 'fumar': _AR('fum'), 'tirar': _AR('tir'), 'preparar': _AR('prepar'),
+ 'poner': ['pongo', 'pones', 'pone', 'ponemos', 'ponéis', 'ponen'], 'afeitar': _AR('afeit'), 'bañar': _AR('bañ'), 'cortar': _AR('cort'),
+ 'quitar': _AR('quit'), 'merendar': ['meriendo', 'meriendas', 'merienda', 'merendamos', 'merendáis', 'meriendan'],
+ 'almorzar': ['almuerzo', 'almuerzas', 'almuerza', 'almorzamos', 'almorzáis', 'almuerzan'],
+ 'tender': ['tiendo', 'tiendes', 'tiende', 'tendemos', 'tendéis', 'tienden'], 'doblar': _AR('dobl'), 'planchar': _AR('planch'),
+ 'barrer': ['barres', 'barre', 'barremos', 'barréis', 'barren'], 'fregar': ['friego', 'friegas', 'friega', 'fregamos', 'fregáis', 'friegan'],
+ 'pasar': _AR('pas'), 'regar': ['riego', 'riegas', 'riega', 'regamos', 'regáis', 'riegan'], 'sacar': _AR('sac'),
+ 'abrir': _IR('abr'), 'cerrar': ['cierro', 'cierras', 'cierra', 'cerramos', 'cerráis', 'cierran'],
+ 'poder': ['puedo', 'puedes', 'puede', 'podemos', 'podéis', 'pueden'], 'querer': ['quiero', 'quieres', 'quiere', 'queremos', 'queréis', 'quieren'],
+ 'preferir': ['prefiero', 'prefieres', 'prefiere', 'preferimos', 'preferís', 'prefieren'], 'entender': ['entiendo', 'entiendes', 'entiende', 'entendemos', 'entendéis', 'entienden'],
+ 'pensar': ['pienso', 'piensas', 'piensa', 'pensamos', 'pensáis', 'piensan'], 'perder': ['pierdo', 'pierdes', 'pierde', 'perdemos', 'perdéis', 'pierden'],
+ 'encontrar': ['encuentro', 'encuentras', 'encuentra', 'encontramos', 'encontráis', 'encuentran'], 'costar': ['cuesta', 'cuestan'],
+ 'contar': ['cuento', 'cuentas', 'cuenta', 'contamos', 'contáis', 'cuentan'], 'recordar': ['recuerdo', 'recuerdas', 'recuerda', 'recordamos', 'recordáis', 'recuerdan'],
+ 'probar': ['pruebo', 'pruebas', 'prueba', 'probamos', 'probáis', 'prueban'], 'jugar': ['juego', 'juegas', 'juega', 'jugamos', 'jugáis', 'juegan'],
+ 'pedir': ['pido', 'pides', 'pide', 'pedimos', 'pedís', 'piden'], 'repetir': ['repito', 'repites', 'repite', 'repetimos', 'repetís', 'repiten'],
+ 'servir': ['sirvo', 'sirves', 'sirve', 'servimos', 'servís', 'sirven'], 'seguir': ['sigo', 'sigues', 'sigue', 'seguimos', 'seguís', 'siguen'],
+ 'elegir': ['elijo', 'eliges', 'elige', 'elegimos', 'elegís', 'eligen'], 'traer': ['traigo', 'traes', 'trae', 'traemos', 'traéis', 'traen'],
+ 'saber': ['sé', 'sabes', 'sabe', 'sabemos', 'sabéis', 'saben'], 'conocer': ['conozco', 'conoces', 'conoce', 'conocemos', 'conocéis', 'conocen'],
+ 'conducir': ['conduzco', 'conduces', 'conduce', 'conducimos', 'conducís', 'conducen'], 'dar': ['doy', 'das', 'da', 'damos', 'dais', 'dan'],
+ 'oír': ['oigo', 'oyes', 'oye', 'oímos', 'oís', 'oyen'], 'traducir': ['traduzco', 'traduces', 'traduce', 'traducimos', 'traducís', 'traducen'],
+ 'venir': ['vengo', 'vienes', 'viene', 'venimos', 'venís', 'vienen'], 'decir': ['digo', 'dices', 'dice', 'decimos', 'decís', 'dicen'],
+ 'ir': ['voy', 'vas', 'va', 'vamos', 'vais', 'van'], 'estar': ['estoy', 'estás', 'está', 'estamos', 'estáis', 'están'],
+ 'soler': ['suelo', 'sueles', 'suele', 'solemos', 'soléis', 'suelen'],
+}
+def _v(inf): return [inf] + V4[inf]
+FORMS.update({
+ 'levantarse': _refl('levantarse', V4['levantar']), 'ducharse': _refl('ducharse', V4['duchar']), 'vestirse': _refl('vestirse', V4['vestir']),
+ 'lavarse los dientes': _refl('lavarse', V4['lavar'], 'los dientes'), 'peinarse': _refl('peinarse', V4['peinar']),
+ 'hacer la cama': _phr('hacer', V4['hacer'], 'la cama'), 'coger el metro': _phr('coger', V4['coger'], 'el metro'),
+ 'empezar a trabajar': _phr('empezar', V4['empezar'], 'a trabajar'), 'salir (de casa)': _v('salir'),
+ 'volver a casa': _phr('volver', V4['volver'], 'a casa'), 'ver la televisión': _phr('ver', V4['ver'], 'la televisión') + _phr('ver', V4['ver'], 'la tele'),
+ 'cenar': _v('cenar'), 'acostarse': _refl('acostarse', V4['acostar']), 'terminar': _v('terminar'),
+ 'quedar con amigos': _phr('quedar', V4['quedar'], 'con'), 'tomar algo': _phr('tomar', V4['tomar'], 'algo'), 'descansar': _v('descansar'),
+ 'dormir': _v('dormir'), 'limpiar la casa': _phr('limpiar', V4['limpiar'], 'la casa'),
+ 'ordenar la habitación': _phr('ordenar', V4['ordenar'], 'la habitación') + _phr('ordenar', V4['ordenar'], 'mi habitación') + _phr('ordenar', V4['ordenar'], 'tu habitación') + _phr('ordenar', V4['ordenar'], 'su habitación'),
+ 'hacer la compra': _phr('hacer', V4['hacer'], 'la compra'),
+ 'montar en bicicleta': _phr('montar', V4['montar'], 'en bicicleta') + _phr('montar', V4['montar'], 'en bici'),
+ 'tomar café': _phr('tomar', V4['tomar'], 'café') + _phr('tomar', V4['tomar'], 'un café'),
+ 'mirar el móvil': _phr('mirar', V4['mirar'], 'el móvil'), 'leer el periódico': _phr('leer', V4['leer'], 'el periódico'), 'fumar': _v('fumar'),
+ 'tirar la basura': _phr('tirar', V4['tirar'], 'la basura'),
+ 'preparar / poner la mesa': _phr('preparar', V4['preparar'], 'la mesa') + _phr('poner', V4['poner'], 'la mesa'),
+ 'afeitarse': _refl('afeitarse', V4['afeitar']), 'bañarse': _refl('bañarse', V4['bañar']), 'cortarse el pelo': _refl('cortarse', V4['cortar'], 'el pelo'),
+ 'ponerse (las gafas)': _refl('ponerse', V4['poner']), 'quitarse (los zapatos)': _refl('quitarse', V4['quitar']),
+ 'merendar': _v('merendar'), 'almorzar': _v('almorzar'),
+ 'una vez al día': ['una vez al día', 'vez al día', 'veces al día'], 'los martes': ['los martes'],
+ 'por la mañana / tarde / noche': ['por la mañana', 'por la tarde', 'por la noche', 'por las mañanas', 'por las tardes', 'por las noches'],
+ 'poner la lavadora': _phr('poner', V4['poner'], 'la lavadora'), 'tender la ropa': _phr('tender', V4['tender'], 'la ropa'),
+ 'doblar la ropa': _phr('doblar', V4['doblar'], 'la ropa'), 'planchar': _v('planchar'), 'barrer': _v('barrer'),
+ 'fregar el suelo': _phr('fregar', V4['fregar'], 'el suelo'),
+ 'lavar / fregar los platos': _phr('lavar', V4['lavar'], 'los platos') + _phr('fregar', V4['fregar'], 'los platos'),
+ 'poner el lavavajillas': _phr('poner', V4['poner'], 'el lavavajillas'), 'pasar la aspiradora': _phr('pasar', V4['pasar'], 'la aspiradora'),
+ 'quitar el polvo': _phr('quitar', V4['quitar'], 'el polvo'), 'regar las plantas': _phr('regar', V4['regar'], 'las plantas'),
+ 'sacar la basura': _phr('sacar', V4['sacar'], 'la basura'), 'limpiar los cristales': _phr('limpiar', V4['limpiar'], 'los cristales'),
+ 'antes de + infinitivo': ['antes de'], 'después de + infinitivo': ['después de'],
+ 'de ... a ...': ['de ' + x + ' a' for x in ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'la una', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'] + [str(n) for n in range(0, 25)]],
+ 'desde las ... hasta las ...': ['desde las', 'desde la una'],
+ 'abrir / cerrar': _v('abrir') + _v('cerrar'), 'abierto / cerrado': ['abierto', 'abierta', 'abiertos', 'abiertas', 'cerrado', 'cerrada', 'cerrados', 'cerradas'],
+ 'poder (puedo)': _v('poder'), 'querer (quiero)': _v('querer'), 'preferir (prefiero)': _v('preferir'), 'entender (entiendo)': _v('entender'),
+ 'empezar (empiezo)': _v('empezar'), 'cerrar (cierro)': _v('cerrar'), 'pensar (pienso)': _v('pensar'), 'perder (pierdo)': _v('perder'),
+ 'dormir (duermo)': _v('dormir'), 'volver (vuelvo)': _v('volver'), 'encontrar (encuentro)': _v('encontrar'), 'costar (cuesta)': _v('costar'),
+ 'contar (cuento)': _v('contar'), 'recordar (recuerdo)': _v('recordar'), 'probar (pruebo)': _v('probar'), 'jugar (juego)': _v('jugar'),
+ 'pedir (pido)': _v('pedir'), 'repetir (repito)': _v('repetir'), 'servir (sirvo)': _v('servir'), 'seguir (sigo)': _v('seguir'),
+ 'elegir (elijo)': _v('elegir'), 'hacer (hago)': _v('hacer'), 'poner (pongo)': _v('poner'), 'salir (salgo)': _v('salir'),
+ 'traer (traigo)': _v('traer'), 'saber (sé)': _v('saber'), 'conocer (conozco)': _v('conocer'), 'conducir (conduzco)': _v('conducir'),
+ 'dar (doy)': _v('dar'), 'ver (veo)': _v('ver'), 'oír (oigo)': _v('oír'), 'traducir (traduzco)': _v('traducir'),
+ 'venir (vengo)': _v('venir'), 'decir (digo)': _v('decir'), 'ir (voy)': _v('ir'), 'estar (estoy)': _v('estar'),
+ 'soler + infinitivo (suelo)': _v('soler'),
+})
+EMOJI.update({
+ 'levantarse':'⏰','ducharse':'🚿','vestirse':'👔','lavarse los dientes':'🪥','peinarse':'💇','hacer la cama':'🛏️','coger el metro':'🚇',
+ 'empezar a trabajar':'🏁','salir (de casa)':'🚪','volver a casa':'🏠','ver la televisión':'📺','cenar':'🍲','acostarse':'🛌','terminar':'🏁',
+ 'quedar con amigos':'🧑‍🤝‍🧑','tomar algo':'🍹','descansar':'🛋️','dormir':'😴','limpiar la casa':'🧽','ordenar la habitación':'🧸',
+ 'el tiempo libre':'🎮','hacer la compra':'🛒','montar en bicicleta':'🚴','tomar café':'☕','mirar el móvil':'📱','leer el periódico':'📰',
+ 'fumar':'🚬','tirar la basura':'🗑️','preparar / poner la mesa':'🍽️','afeitarse':'🪒','bañarse':'🛀','cortarse el pelo':'✂️',
+ 'ponerse (las gafas)':'🤓','quitarse (los zapatos)':'🥿','merendar':'🧁','almorzar':'🥪','lunes':'1️⃣','martes':'2️⃣','miércoles':'3️⃣',
+ 'jueves':'4️⃣','viernes':'5️⃣','sábado':'6️⃣','domingo':'7️⃣','siempre':'🔁','todos los días':'📆','casi siempre':'🔂','normalmente':'👌',
+ 'a menudo':'🔄','a veces':'🎲','casi nunca':'🤏','nunca':'🚫','una vez al día':'☝️','dos veces a la semana':'✌️','los martes':'📅',
+ 'una vez cada dos semanas':'🗓️','por la mañana / tarde / noche':'🌅','de vez en cuando':'⏳','poner la lavadora':'🧺','tender la ropa':'👕',
+ 'doblar la ropa':'👚','planchar':'💨','barrer':'🧹','fregar el suelo':'🪣','lavar / fregar los platos':'🍽️','poner el lavavajillas':'🫧',
+ 'pasar la aspiradora':'🌪️','quitar el polvo':'🪶','regar las plantas':'🪴','sacar la basura':'🗑️','limpiar los cristales':'🪟',
+ 'antes de + infinitivo':'⏮️','después de + infinitivo':'⏭️','mientras':'↔️','durante':'⏱️','de ... a ...':'↔️','desde las ... hasta las ...':'🕘',
+ 'el horario':'🗓️','abrir / cerrar':'🔓','abierto / cerrado':'🚪','pronto':'🌄','tarde':'🌆','urgencias':'🚑','el centro de salud':'🏥',
+ 'poder (puedo)':'💪','querer (quiero)':'💭','preferir (prefiero)':'⚖️','entender (entiendo)':'💡','empezar (empiezo)':'▶️','cerrar (cierro)':'🔒',
+ 'pensar (pienso)':'🤔','perder (pierdo)':'🔍','dormir (duermo)':'😴','volver (vuelvo)':'🔙','encontrar (encuentro)':'🎯','costar (cuesta)':'💶',
+ 'contar (cuento)':'🔢','recordar (recuerdo)':'🧠','probar (pruebo)':'😋','jugar (juego)':'🎲','pedir (pido)':'🙋','repetir (repito)':'🔁',
+ 'servir (sirvo)':'🍽️','seguir (sigo)':'👣','elegir (elijo)':'☑️','hacer (hago)':'🛠️','poner (pongo)':'📥','salir (salgo)':'🚪',
+ 'traer (traigo)':'🎁','saber (sé)':'🧠','conocer (conozco)':'🤝','conducir (conduzco)':'🚗','dar (doy)':'🤲','ver (veo)':'👀','oír (oigo)':'👂',
+ 'traducir (traduzco)':'🔤','venir (vengo)':'🚶','decir (digo)':'💬','ir (voy)':'➡️','estar (estoy)':'📍','soler + infinitivo (suelo)':'🔁',
+})
+
 def strip_accents(s):
     return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn')
 

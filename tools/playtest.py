@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless play-through. Usage: python3 tools/playtest.py [--world N]   (default: every world). Screenshots go to /tmp/shots."""
+"""Headless play-through. Usage: python3 tools/playtest.py [--world 1|2|3|4|x|r]   (default: every world). Screenshots go to /tmp/shots."""
 import os, re, sys, time, json, pathlib
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -81,19 +81,32 @@ def bingo(page):
 def tap_word(page, word):
     page.click(f'#dlgroot .dlg .say .w:text-is("{word}")'); time.sleep(0.15)
 
-def repaso(page, first_no=False):
-    """Answer every Repaso card (👍; optionally 🤔 on the first one). True when the end screen shows."""
-    first = True
-    for _ in range(60):
+def repaso(page, first_no=False, wrong_first=False, seen=None, shots=None):
+    """Answer every Repaso del día card: the right meaning (👍); optionally 🤔 "No lo sé" or a wrong meaning on the first card.
+    seen (list) collects DBG.rv of every card. True when the end screen shows."""
+    first, last = True, None
+    for _ in range(120):
         if page.query_selector('.panel.repasofin'): return True
-        if page.query_selector('.repaso .nextb'): page.click('.repaso .nextb'); time.sleep(0.4); continue
-        if page.query_selector('.repaso .yes'):
-            if first and first_no:
-                page.click('.repaso .no'); time.sleep(0.4)
-                check(page.is_visible('.repaso .wgl.on'), 'Repaso: 🤔 shows the gloss')
-            else: page.click('.repaso .yes')
+        if page.query_selector('.repaso .rtools .nextb'): page.click('.repaso .rtools .nextb'); time.sleep(0.4); continue
+        if page.query_selector('.repaso .ropt:not([disabled])'):
+            rv = page.evaluate('(({ key, i, correct, target, text, v, bg, sentence }) => ({ key, i, correct, target, text, v, bg, sentence, stage: Stage.bg, b: (SAVE.review.items[key] || {}).b, clip: Voice.plan(text, v).every(s => !!s.clip) }))(DBG.rv)')
+            if rv['i'] == last: time.sleep(0.2); continue
+            last = rv['i']; time.sleep(0.4)   # the sentence starts playing 0.25 s after the card shows
+            if seen is not None: seen.append(rv)
+            if first and (first_no or wrong_first):
+                if shots: shot(page, shots + '-card'); phone_shots(page, shots + '-card', portrait=True)
+                if first_no: page.click('.repaso .no')
+                else: page.click(f'.repaso .ropt[data-i="{(rv["correct"] + 1) % 3}"]')
+                time.sleep(0.5)
+                it = page.evaluate(f'SAVE.review.items[{json.dumps(rv["key"])}]')
+                check(page.is_visible('.repaso .wgl.on') and bool(page.query_selector('.repaso .ropt.good')), 'Repaso: 🤔 shows the right meaning and the English')
+                check(it['b'] == 0 and it['due'] == page.evaluate('today() + 1'), '🤔 sends the word back to box 0, due tomorrow')
+                if wrong_first: check(bool(page.query_selector('.repaso .ropt.bad')), 'Repaso: a wrong meaning is marked, no penalty')
+                if shots: shot(page, shots + '-thinking'); phone_shots(page, shots + '-thinking', portrait=True)
+            else:
+                page.click(f'.repaso .ropt[data-i="{rv["correct"]}"]'); time.sleep(0.3)
             first = False
-        time.sleep(0.5)
+        time.sleep(0.4)
     return False
 
 def words_flow(page):
@@ -115,22 +128,32 @@ def words_flow(page):
     page.click('.wbtn.copy'); time.sleep(0.6)
     md = page.evaluate('(window.DBG && window.DBG.copied) || ""')
     check(md.startswith('# Mis palabras · ') and '| aeropuerto | airport' in md and 'Son las ocho' in md, 'Copiar para Claude produces Markdown')
+    check('## 🔁 Repaso del día' in md and 'caja 0/5' in md, 'Copiar para Claude includes the review status')
     page.evaluate("window.SAYS = []; const _s = Voice.say.bind(Voice); Voice.say = (t, o) => { SAYS.push([t, (o || {}).v]); return _s(t, o); }; 0")
     page.click('.wbtn.gold'); time.sleep(0.6); shot(page, '04c-repaso')
-    check(bool(page.query_selector('.repaso .w.hl')) or bool(page.query_selector('.repaso .bigword')), 'Repaso highlights the target word')
-    check(repaso(page, first_no=True), 'Repaso 1 reaches the end screen')
+    check(bool(page.query_selector('.repaso .w.hl')), 'Repaso highlights the target word')
+    check(page.evaluate('DBG.rv.list.length') <= 15, 'Repaso del día: at most 15 words')
+    seen = []
+    check(repaso(page, first_no=True, seen=seen), 'Repaso 1 reaches the end screen')
     says = page.evaluate('SAYS')
     check(['Madrid. El aeropuerto. Son las ocho de la mañana.', 'elvira'] in says, 'Repaso: narrator line in the narrator voice')
     check(['¡Hola, Madrid!', 'alvaro'] in says, 'Repaso: hero line in the hero voice')
     shot(page, '04d-repaso-end')
     page.click('.repasofin button.big'); time.sleep(0.4)
+    check('Repaso hecho' in page.inner_text('.node.repaso'), 'map: the node says Repaso hecho after the round')
+    # tomorrow: the 🤔 word is back; in 22 days the new album words (👍 at the first check → 21 days) come back
+    page.evaluate('DBG.dayShift = 1; Screens.map()'); time.sleep(0.3)
+    check(page.evaluate(f'reviewQueue().includes({json.dumps(seen[0]["key"])})'), 'tomorrow: the 🤔 word is due again')
+    page.evaluate('DBG.dayShift = 22; Screens.map()'); time.sleep(0.3)
     page.click('.node.repaso'); time.sleep(0.5)
-    check(repaso(page), 'Repaso 2 reaches the end screen')
-    check('aprendida' in page.inner_text('.panel.repasofin'), 'end screen counts learned words')
-    page.click('.repasofin button.wbtn'); time.sleep(0.4); shot(page, '04e-aprendidas')
-    check(bool(page.query_selector('details.learned .lrow')), 'learned words move to Aprendidas')
+    check(repaso(page), 'Repaso 2 (22 days later) reaches the end screen')
+    check('aprendida' in page.inner_text('.panel.repasofin'), 'end screen counts learned words (box 4)')
+    page.click('.repasofin button.wbtn:not(.again)'); time.sleep(0.4)
+    page.click('.wcard .okw'); time.sleep(0.4); shot(page, '04e-aprendidas')
+    check(bool(page.query_selector('details.learned .lrow')), '✓ Ya la sé moves a word to Aprendidas')
     page.click('details.learned summary'); page.click('details.learned .lrow .again'); time.sleep(0.3)
-    check(page.evaluate('getFocusWords(99).length') >= 2, 'a learned word can go back on the list')
+    check(page.evaluate('reviewQueue(99).length') >= 1 and page.evaluate('getFocusWords(99).length') >= 2, 'a learned word can go back on the list')
+    page.evaluate('DBG.dayShift = 0; persist()')
     page.click('.words .xbtn'); time.sleep(0.4)
 
 def phone(page):
@@ -319,8 +342,9 @@ def world_end(page, n, tag):
     advance(page, until=lambda: bool(page.query_selector('.panel.diario')))
     diario(page, n)
 
-def phone_shots(page, name):
+def phone_shots(page, name, portrait=False):
     page.set_viewport_size({'width': 812, 'height': 375}); time.sleep(0.4); shot(page, name + '-phone')
+    if portrait: page.set_viewport_size({'width': 375, 'height': 812}); time.sleep(0.4); shot(page, name + '-phone375')
     page.set_viewport_size({'width': 1200, 'height': 700}); time.sleep(0.3)
 
 W1_DONE = {'hero': {'name': 'Mohammed', 'g': 'm', 'nat': 0, 'job': 0, 'surname': 'García', 'age': 31, 'phone': '612345678', 'email': 'mohammed@correo.es'},
@@ -554,6 +578,121 @@ def favour(page, n, fid):
         elif page.query_selector('.panel.barriomap'): time.sleep(1.0); shot(page, f'fav-{fid}-barrio'); barrio(page)   # its first round starts after 0.4 s
     return bool(page.query_selector('.panel.favlist'))
 
+# ---------- World 4: Secuencia (picture cards), Horario (the week), Escena with groups and door signs ----------
+def secuencia(page, name):
+    """Tap one wrong card first (nothing changes, the next sentence is said again), then the cards in story order."""
+    if not until(page, '!!(window.DBG && DBG.seq && document.querySelector(".panel.secuencia .seqcard"))', 40):
+        check(False, name + ': cards shown'); return
+    n = page.evaluate('DBG.seq.n'); first = True
+    for k in range(n):
+        if first:
+            page.click(f'.panel.secuencia .seqcard:not([data-i="{k}"])'); time.sleep(0.6)
+            check(page.evaluate('DBG.seq.k') == 0 and 'otra vez' in page.inner_text('.panel.secuencia .mgtop').lower(), name + ': a wrong card changes nothing and the sentence is said again')
+            first = False
+        page.click(f'.panel.secuencia .seqcard[data-i="{k}"]'); time.sleep(0.3)
+        check(page.evaluate('DBG.seq.k') == k + 1, f'{name}: card {k + 1} placed') if k in (0, n - 1) else None
+    if n: shot(page, name.replace(' ', '-') + '-done')
+    until(page, '!document.querySelector(".panel.secuencia")', 40)
+    check(not page.query_selector('.panel.secuencia'), name + f': all {n} pictures in order')
+
+def horario(page, name):
+    """One wrong week first (nothing changes, the line is said again), then the right days in every round."""
+    if not until(page, '!!(window.DBG && DBG.hor && document.querySelector(".panel.horario .hday"))', 40):
+        check(False, name + ': calendar shown'); return
+    first = True
+    for _ in range(20):
+        if not until(page, '!document.querySelector(".panel.horario") || (DBG.hor && document.querySelector(".panel.horario .tcard .tpic"))', 40): break
+        if not page.query_selector('.panel.horario'): break
+        st = page.evaluate('DBG.hor'); r = st['r']
+        if first:
+            wrong = 7 if 7 not in st['want'] else 0
+            page.click(f'.panel.horario .hday[data-d="{wrong}"]'); page.click('.panel.horario .ordok'); time.sleep(0.6)
+            check(page.evaluate('DBG.hor.r') == r and 'otra vez' in page.inner_text('.panel.horario .mgtop').lower(), name + ': a wrong day changes nothing and the line is said again')
+            first = False
+        for d in page.evaluate('DBG.hor.want'):
+            page.click(f'.panel.horario .hday[data-d="{d}"]'); time.sleep(0.1)
+        page.click('.panel.horario .ordok')
+        until(page, f'!document.querySelector(".panel.horario") || DBG.hor.r !== {r}', 40)
+        if r == 3: shot(page, name.replace(' ', '-') + '-week'); phone_shots(page, name.replace(' ', '-') + '-week')
+    until(page, '!document.querySelector(".panel.horario")', 40)
+    check(not page.query_selector('.panel.horario'), name + ': every round done')
+
+def world4(b):
+    print('== World 4', flush=True)
+    page = new_page(b)
+    page.goto('file://' + str(ROOT / 'dist' / 'index.html'))
+    # a save from before World 4 (World 3 done, no extras fields): must load and open World 4
+    old = json.dumps(W3_DONE)
+    page.evaluate(f"localStorage.setItem(SAVE_KEY, {json.dumps(old)})"); page.reload(); time.sleep(1.0)
+    page.click('text=Jugar'); time.sleep(0.5)
+    check(page.evaluate('SAVE.done.w3e6 === true && SAVE.coins === 60'), 'old World-3 save loads (progress kept)')
+    page.evaluate('Screens.map(3)'); time.sleep(0.3)
+    if page.query_selector('.wnext'): page.click('.wnext'); time.sleep(0.4)
+    check('Mundo 4' in page.inner_text('.maphead'), 'World 4 map opens'); shot(page, 'w4-01-map')
+    # E1 El vídeo (Secuencia)
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w4-02-cocina')
+    advance(page, until=lambda: bool(page.query_selector('.panel.secuencia'))); time.sleep(0.8)
+    shot(page, 'w4-03-video'); phone_shots(page, 'w4-03-video')
+    secuencia(page, 'El vídeo de Zeta')
+    advance(page); time.sleep(0.5)
+    check(page.evaluate('SAVE.done.w4e1 === true && SAVE.clues.w4c1 === 1'), 'W4 E1 done, clue «el calcetín» given')
+    # E2 Por la mañana (platform)
+    page.click('.node.open'); time.sleep(0.8)
+    amb = page.evaluate('["w4amb0","w4amb1","w4amb2","w4amb3"].map(k => SCRIPTS[k][0].hl || "")')
+    check(any(amb), 'commuters bring back tapped / due words (getFocusWords) ' + str(amb))
+    advance(page); shot(page, 'w4-04-manana'); phone_shots(page, 'w4-04-manana')
+    page.evaluate('Game.scene.dbg.tp(94); Game.scene.dbg.P.y = 5 * TS - 2'); time.sleep(0.4); shot(page, 'w4-04b-metro')
+    run_platform(page, 'w4manana', [14, 26, 38, 52, 66, 80, 94, 112, 126, 144, 166]); time.sleep(1)
+    check(page.evaluate('SAVE.done.w4e2 === true'), 'W4 E2 (platform) done')
+    # E3 La encuesta (¿Quién lo dice?: Escena with groups)
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w4-05-plaza'); phone_shots(page, 'w4-05-plaza')
+    advance(page, until=lambda: bool(page.query_selector('.panel.escena'))); until(page, '!!document.querySelector(".panel.escena .egroup")', 40); time.sleep(0.4)
+    shot(page, 'w4-06-quien'); phone_shots(page, 'w4-06-quien')
+    escena(page, '¿Quién lo dice?')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w4e3 === true'), 'W4 E3 (La encuesta) done')
+    # E4 Las tareas (Horario)
+    page.click('.node.open'); time.sleep(0.6)
+    advance(page, until=lambda: bool(page.query_selector('.panel.horario'))); time.sleep(0.8)
+    shot(page, 'w4-07-horario'); phone_shots(page, 'w4-07-horario')
+    horario(page, 'El horario de Irene')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w4e4 === true && SAVE.clues.w4c2 === 1'), 'W4 E4 done, clue «la cita de las diez» given')
+    # E5 La clase (Los horarios: Escena with door signs)
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w4-08-clase')
+    advance(page, until=lambda: bool(page.query_selector('.panel.escena'))); until(page, '!!document.querySelector(".panel.escena .esign")', 40); time.sleep(0.4)
+    shot(page, 'w4-09-horarios'); phone_shots(page, 'w4-09-horarios')
+    escena(page, 'Los horarios')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w4e5 === true'), 'W4 E5 (La clase) done')
+    # E6 A las diez (platform) + boss + diary + gem
+    page.click('.node.open'); time.sleep(0.8); advance(page); shot(page, 'w4-10-noche'); phone_shots(page, 'w4-10-noche')
+    run_platform(page, 'w4noche', [12, 24, 36, 50, 62, 78, 92, 106, 134, 152]); time.sleep(0.8)
+    world_end(page, 4, 'w4-11'); advance(page); time.sleep(0.6); shot(page, 'w4-12-gem')
+    check(page.evaluate('SAVE.clues.w4c3 === 1'), 'W4 clue «EQUIS» given at the end')
+    check(page.evaluate('SAVE.gems[4] === true') and bool(page.query_selector('.panel.gem')), 'World 4 ends with Gema 4')
+    phone_shots(page, 'w4-12-gem')
+    words = page.evaluate('Diario.full().words'); print('  diary words (W4 only, this save):', words)
+    check(page.evaluate('Diario.entry(4) && Diario.count(Diario.entry(4).es) === 6'), 'Mi diario 4: one line of exactly 6 words')
+    page.click('.gem button.big'); time.sleep(0.4); shot(page, 'w4-13-map-end')
+    # the World 4 extras: postcards, favours
+    page.evaluate("Screens.cosas('madrid')"); time.sleep(0.4)
+    pins = [p.get_attribute('data-id') for p in page.query_selector_all('.mmap .pin[data-id]:not(.lock)')]
+    check(all(x in pins for x in ('sol', 'plazamayor', 'plazalav')), 'Madrid: the 3 World 4 postcards are unlocked')
+    page.click('.mmap .pin[data-id="sol"]'); time.sleep(0.6); shot(page, 'w4-14-postal-sol')
+    page.evaluate("Screens.cosas('pistas')"); time.sleep(0.4); shot(page, 'w4-15-pistas')
+    page.evaluate('Screens.favores(4)'); time.sleep(0.4); shot(page, 'w4-16-favores')
+    for fid in ('w4f1', 'w4f2'):
+        pay = page.evaluate(f'Favores.list(4).find(f => f.id === "{fid}").pay'); c0 = page.evaluate('SAVE.coins')
+        ok = favour(page, 4, fid)
+        check(ok and page.evaluate(f'SAVE.quests.{fid}.done === true') and page.evaluate('SAVE.coins') == c0 + pay, f'favour {fid}: done, pays {pay} € once')
+    page.click('text=📒 Álbum') if page.query_selector('text=📒 Álbum') else page.evaluate('Screens.map(4)')
+    page.evaluate('Screens.map(4)'); time.sleep(0.3); page.click('text=📒 Álbum'); time.sleep(0.4); shot(page, 'w4-17-album')
+    check('U4' in page.inner_text('.tabs .on'), 'album opens on Unit 4')
+    st = page.evaluate('({done: Object.keys(SAVE.done).filter(k => k.startsWith("w4")).length, coins: SAVE.coins, u4: VOCAB.filter(v=>v.u===4&&SAVE.exp[v.id]).length, gold: VOCAB.filter(v=>v.u===4&&SAVE.exp[v.id]>=3).length})')
+    print('STATE', st)
+    page.close()
+
 def extras(b):
     print('== Extras (old save, clues, favours, Tu turno, Solo audio, speed, postcards, Mi diario)', flush=True)
     page = new_page(b)
@@ -633,12 +772,81 @@ def extras(b):
     check(page.evaluate('SAVE.coins') == c0 and page.evaluate('SAVE.quests.w1f1.n') == 2, 'favour replay: playable again, pays nothing')
     page.close()
 
+# ---------- 🔁 Repaso del día on a save from BEFORE spaced repetition (World 3 done, old 👍 counts, no SAVE.review) ----------
+R_OLD = json.loads(json.dumps(W3_DONE))
+R_OLD['exp'] = {str(i): 2 for i in range(0, 120)}                        # album words met in Worlds 1–3
+R_OLD['words']['metro']['ok'] = 1; R_OLD['words']['hermano']['ok'] = 2   # old Repaso: 👍 once / "learned"
+R_OLD['words']['faldas'] = {'w': 'faldas', 'en': 'skirts', 'n': 2, 'ok': 0, 'first': 1, 'last': 1, 'ctx': [{'es': '¡Perfecto! Mira: a la izquierda está la ropa de mujer: vestidos, faldas, blusas y zapatos de tacón.',
+    'en': 'Perfect! Look: on the left there are women\'s clothes: dresses, skirts, blouses and high heels.', 'who': 'Marta', 'where': 'La tienda de ropa', 'wid': 'marta'}]}
+
+def review(b):
+    print('== Repaso del día (old save, spaced repetition)', flush=True)
+    page = new_page(b)
+    page.goto('file://' + str(ROOT / 'dist' / 'index.html'))
+    old = json.dumps(R_OLD)
+    page.evaluate(f"localStorage.setItem(SAVE_KEY, {json.dumps(old)})"); page.reload(); time.sleep(1.0)
+    lost = page.evaluate("""(old => { const out = []; const walk = (a, b, p) => { for (const k of Object.keys(a)) { const q = p + '.' + k;
+        if (a[k] && typeof a[k] === 'object') { if (!b || typeof b[k] !== 'object' || b[k] === null) out.push(q); else walk(a[k], b[k], q); }
+        else if (!b || b[k] !== a[k]) out.push(q); } }; walk(old, SAVE, 'SAVE'); return out; })(""" + old + ")")
+    check(not lost, 'old save: every old field kept, nothing reset ' + str(lost[:5]))
+    box = page.evaluate("""(() => { const it = w => SAVE.review.items[reviewKey(w)] || {}; const t = today();
+        return { hosp: [it('hospital').b, it('hospital').due - t], metro: [it('metro').b, it('metro').due - t], herm: [it('hermano').b, it('hermano').due - t], n: Object.keys(SAVE.review.items).length }; })()""")
+    check(box['hosp'] == [0, 0] and box['metro'] == [1, 0] and box['herm'] == [2, 3], f'old 👍 counts migrated: 0 → box 0 today, 1 → box 1 today, learned → box 2 in 3 days {box}')
+    page.evaluate('persist()'); page.reload(); time.sleep(0.8)
+    check(page.evaluate('Object.keys(SAVE.review.items).length') == box['n'], 'review items survive a reload (migration runs once)')
+    page.click('text=Jugar'); time.sleep(0.5); page.evaluate('Screens.map(3)'); time.sleep(0.4)
+    node = page.inner_text('.node.repaso') if page.query_selector('.node.repaso') else ''
+    check('Repaso del día' in node and '~5 min' in node, 'map: Repaso del día node with the number of words ' + node.replace('\n', ' '))
+    shot(page, 'r-01-map'); phone_shots(page, 'r-01-map', portrait=True)
+    # due words come first in later worlds' lines (ambient + favours)
+    f = page.evaluate('getFocusWords(8).map(x => [x.key, x.due <= today()])')
+    check(f and all(d for _, d in f[:3]), 'getFocusWords: due words first ' + str(f[:4]))
+    page.evaluate("w3Ambient('w3retiro')")
+    amb = page.evaluate('["w3amb0","w3amb1","w3amb2","w3amb3"].map(k => SCRIPTS[k] && SCRIPTS[k][0].hl || "")')
+    check(any(amb), 'World 3 walkers bring back a due word ' + str(amb))
+    page.evaluate("window.SAYS = []; const _s = Voice.say.bind(Voice); Voice.say = (t, o) => { SAYS.push([t, (o || {}).v]); return _s(t, o); }; 0")
+    page.click('.node.repaso'); time.sleep(0.6)
+    n = page.evaluate('DBG.rv.list.length')
+    check(1 <= n <= 15, f'a round has at most 15 words ({n})')
+    seen = []
+    check(repaso(page, wrong_first=True, seen=seen, shots='r-02'), 'Repaso del día reaches the end screen')
+    shop = [r for r in seen if r['key'] == page.evaluate("reviewKey('faldas')")]
+    check(shop and shop[0]['stage'] == 'shop', 'a World 3 word (La tienda de ropa) shows the shop, not the classroom ' + str(shop[:1]))
+    album = [r for r in seen if r['key'].startswith('v') and r['sentence'] and not page.evaluate(f"!!tapsByItem()[{json.dumps(r['key'])}]")]
+    check(album and all(r['clip'] for r in album), f'never-tapped album words come back in a recorded sentence ({len(album)} cards)')
+    says = page.evaluate('SAYS')
+    check(album and any(s[0] == album[0]['text'] and s[1] == album[0]['v'] for s in says), "…said in the speaker's voice " + (album[0]['text'] if album else ''))
+    ups = page.evaluate('(keys => keys.map(k => (SAVE.review.items[k] || {}).b))(' + json.dumps([r['key'] for r in seen[1:]]) + ')')
+    check(all(u is not None and u >= 1 for u in ups), '👍 moves every other word up a box ' + str(ups[:8]))
+    shot(page, 'r-03-end'); phone_shots(page, 'r-03-end', portrait=True)
+    page.click('.repasofin button.big'); time.sleep(0.4)
+    check('Repaso hecho' in page.inner_text('.node.repaso'), 'map: Repaso hecho after the round')
+    shot(page, 'r-04-map-done')
+    # the schedule over the next days
+    q1 = page.evaluate('DBG.dayShift = 1; reviewQueue(99)'); q3 = page.evaluate('DBG.dayShift = 3; reviewQueue(99)')
+    check(seen[0]['key'] in q1, 'tomorrow: the 🤔 word is due again')
+    check(page.evaluate("reviewKey('hermano')") in q3 and page.evaluate("reviewKey('hermano')") not in q1, 'old "learned" word comes back in 3 days, not before')
+    page.evaluate('DBG.dayShift = 0')
+    # Mis palabras + Copiar para Claude
+    page.evaluate("Screens.words('map')"); time.sleep(0.4)
+    check('Próximo repaso' in page.inner_text('.wlist'), 'Mis palabras: each word shows its next review')
+    shot(page, 'r-05-mis-palabras'); phone_shots(page, 'r-05-mis-palabras', portrait=True)
+    page.click('.wbtn.copy'); time.sleep(0.5)
+    md = page.evaluate('DBG.copied || ""')
+    check('## 🔁 Repaso del día' in md and 'Cajas (0–5)' in md and 'Más difíciles' in md and '| Repaso |' in md, 'Copiar para Claude: review status included')
+    lost = page.evaluate("""(old => { const out = []; const walk = (a, b, p) => { for (const k of Object.keys(a)) { const q = p + '.' + k;
+        if (k === 'n' || k === 'last' || k === 'ctx' || k === 'exp' || k === 'en' || k === 'w') continue;
+        if (a[k] && typeof a[k] === 'object') { if (!b || typeof b[k] !== 'object' || b[k] === null) out.push(q); else walk(a[k], b[k], q); }
+        else if (!b || b[k] !== a[k]) out.push(q); } }; walk(old, SAVE, 'SAVE'); return out; })(""" + old + ")")
+    check(not lost, 'after a full review: progress, coins, outfit and old word fields still there ' + str(lost[:5]))
+    page.close()
+
 arg = sys.argv[sys.argv.index('--world') + 1] if '--world' in sys.argv else None
 with sync_playwright() as p:
     # Playwright's own Chromium if installed (playwright install chromium), else the installed Google Chrome
     try: b = p.chromium.launch()
     except Exception: b = p.chromium.launch(channel='chrome')
-    for n, fn in (('1', world1), ('2', world2), ('3', world3), ('x', extras)):   # --world x = the extras on an old save
+    for n, fn in (('1', world1), ('2', world2), ('3', world3), ('4', world4), ('x', extras), ('r', review)):   # --world x = extras, r = Repaso del día, both on an old save
         if arg is None or arg == n: fn(b)
     b.close()
 print('ERRORS', len(errors)); [print(' ', e) for e in errors[:20]]

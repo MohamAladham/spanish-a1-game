@@ -93,12 +93,36 @@ function drawHero(ctx, x, y, face, run, air, g, hurt) {
   if (!o.top) { ctx.fillStyle = '#f2c94c'; ctx.fillRect(-11, -18, 22, 3); }                       // stripe
   if (o.acc && o.acc.t === 'corbata') { ctx.fillStyle = o.acc.c; ctx.fillRect(-1, -29, 3, 14); }
   if (o.acc && o.acc.t === 'bufanda') { ctx.fillStyle = o.acc.c; ctx.fillRect(-10, -31, 20, 5); ctx.fillRect(3, -28, 5, 12); }
-  ctx.fillStyle = '#c98c5a'; ctx.beginPath(); ctx.arc(0, -40, 11, 0, 7); ctx.fill(); // head
-  ctx.fillStyle = '#2b1d14';
-  if (g === 'f') { ctx.beginPath(); ctx.arc(0, -44, 12, Math.PI, 0); ctx.fill(); ctx.fillRect(-12, -44, 6, 18); ctx.fillRect(6, -44, 6, 14); }
-  else { ctx.beginPath(); ctx.arc(0, -45, 11, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.arc(0, -36, 9, 0.15, Math.PI - 0.15); ctx.fill(); } // hair + beard
-  ctx.fillStyle = '#fff'; ctx.fillRect(3, -43, 5, 4); ctx.fillStyle = '#111'; ctx.fillRect(5, -42, 2, 3);
-  if (o.acc && o.acc.t === 'gafas') { ctx.fillStyle = '#111'; ctx.fillRect(-2, -44, 12, 5); }
+  // head (side view, facing +x): neck, face, nose, then hair / beard, ear, eye
+  const SKIN = '#c98c5a', SKIN_D = '#a86f43', HAIR = '#2b1d14';
+  ctx.fillStyle = SKIN; ctx.fillRect(-3, -33, 6, 5);                                   // neck
+  ctx.beginPath(); ctx.ellipse(0, -40, 10, 11, 0, 0, 7); ctx.fill();                   // face
+  ctx.beginPath(); ctx.ellipse(9.5, -38.5, 2.4, 2.8, 0, 0, 7); ctx.fill();             // nose
+  ctx.fillStyle = HAIR;
+  if (g === 'f') {
+    ctx.beginPath(); ctx.moveTo(-10.5, -26); ctx.quadraticCurveTo(-13, -53, 1, -52);  // long hair down the back
+    ctx.quadraticCurveTo(11, -51.5, 10.5, -43); ctx.quadraticCurveTo(5, -47, -2, -46); // fringe
+    ctx.quadraticCurveTo(-5, -40, -3, -26); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.moveTo(-10, -35); ctx.quadraticCurveTo(-12.5, -52, 1, -52);   // short hair: nape → crown
+    ctx.quadraticCurveTo(10.5, -52, 10, -45); ctx.quadraticCurveTo(5, -47.5, -1, -45.5); // quiff → hairline
+    ctx.quadraticCurveTo(-4.5, -44, -5, -39); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-5.5, -41); ctx.lineTo(-8.6, -33);                       // beard: sideburn → jaw
+    ctx.arc(0, -40, 11.2, 2.36, 0.25, true);                                             //   → round the chin
+    ctx.quadraticCurveTo(8, -36.5, 4.5, -35.5);                                          //   moustache
+    ctx.quadraticCurveTo(-1, -33, -4, -40); ctx.closePath(); ctx.fill();                 //   trimmed cheek line back up
+    ctx.fillStyle = '#9b5a3c'; ctx.fillRect(4.5, -34.4, 3.5, 1.2);                      // mouth
+  }
+  if (g !== 'f') { ctx.fillStyle = SKIN; ctx.beginPath(); ctx.ellipse(-3.5, -39.5, 2.4, 3, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = SKIN_D; ctx.beginPath(); ctx.ellipse(-3.2, -39.5, 1.1, 1.7, 0, 0, 7); ctx.fill(); } // ear
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(5, -41.5, 2.4, 2.6, 0, 0, 7); ctx.fill();  // eye
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(6, -41.3, 1.3, 1.8, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = HAIR; ctx.fillRect(2.5, -45.6, 6, 1.4);                              // eyebrow
+  if (o.acc && o.acc.t === 'gafas') {                                                   // sunglasses: lens + arm to the ear
+    ctx.fillStyle = '#111'; ctx.fillRect(-3, -42.6, 6, 1.3);
+    rr(ctx, 1.5, -44.5, 8.5, 5.5, 2.2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(3, -43.4, 2.5, 1.2);
+  }
   if (o.acc && o.acc.t === 'gorra') { ctx.fillStyle = o.acc.c; ctx.beginPath(); ctx.arc(0, -46, 11, Math.PI, 0); ctx.fill(); ctx.fillRect(0, -48, 16, 3); }
   if (o.acc && o.acc.t === 'sombrero') { ctx.fillStyle = o.acc.c; ctx.fillRect(-16, -50, 32, 4); rr(ctx, -9, -62, 18, 13, 3); ctx.fill(); }
   ctx.restore();

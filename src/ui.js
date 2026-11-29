@@ -114,7 +114,7 @@ const Dialogue = {
         el('button', { class: 'tb', title: 'Slowly', onclick: e => { e.stopPropagation(); speak(true); } }, '🐢'),
         el('button', { class: 'tb en-b', title: 'English', onclick: e => { e.stopPropagation(); box.querySelectorAll('.en').forEach(x => x.classList.toggle('on')); } }, 'EN'));
       box.append(head, txt, enLine, tools);
-      if (L.tu && SAVE.settings.tu !== false && !ao && !L.ch && !L.pick && !L.input) Voice.say(es, { v: ci.v, rate, onend: () => TuTurno.run(box, es, ci.v, rate) });
+      if (L.tu && SAVE.settings.tu !== false && !ao && !L.ch && !L.pick && !L.input) TuTurno.start(box, es, ci.v, rate);
       else speak(false);
       if (L.ch || L.pick) {
         const opts = L.pick ? pickOptions(L.pick) : L.ch;
@@ -221,9 +221,9 @@ const Form = {
   hide() { if (this.box) this.box.remove(); this.box = null; clearInterval(this.iv); },
 };
 
-// "📝 Mis palabras" button (title + map), with the number of words still to learn
+// "📝 Mis palabras" button (title + map), with the number of words in today's 🔁 Repaso del día
 function wordsButton(from) {
-  const n = getFocusWords(Infinity).length;
+  const n = reviewQueue().length;
   return el('button', { class: 'wbtn', onclick: () => Screens.words(from) }, '📝 Mis palabras' + (n ? ' (' + n + ')' : ''), el('small', { class: 'sub' }, 'My words'));
 }
 
@@ -279,10 +279,13 @@ const Screens = {
     // the next world, once this one is finished
     if (nextW && worldOpen(nextW.n)) nodes.append(el('button', { class: 'node open nextworld', style: 'left:88%;top:86%', onclick: () => { Voice.say(nextW.es); Screens.map(nextW.n); } },
       el('span', { class: 'ic' }, '➜'), el('span', { class: 'lbl' }, nextW.es), el('span', { class: 'en on small' }, nextW.en)));
-    // review node: shows up once 3+ tapped words are waiting; never blocks progress
-    const pending = getFocusWords(Infinity).length;
-    if (pending >= 3) nodes.append(el('button', { class: 'node repaso', style: 'left:50%;top:86%', onclick: () => Repaso.start() },
-      el('span', { class: 'ic' }, '🔁'), el('span', { class: 'lbl' }, 'Repaso'), el('span', { class: 'en on small' }, 'Review · ' + pending + ' words')));
+    // 🔁 Repaso del día: today's spaced-repetition round (≤ 15 words, about 5 minutes); never blocks progress
+    const q = reviewQueue().length, doneToday = reviewDoneToday();
+    if (q || doneToday) nodes.append(el('button', { class: 'node repaso' + (doneToday ? ' today' : ''), style: 'left:50%;top:86%',
+      onclick: () => (q ? Repaso.start() : UI.toast('✓ Todo hecho por hoy. ¡Hasta mañana!<br><small>Done for today. See you tomorrow!</small>', 2200)) },
+      el('span', { class: 'ic' }, '🔁'), el('span', { class: 'lbl' }, doneToday ? 'Repaso hecho' + (q ? ' · ' + q + ' más' : '') : 'Repaso del día'),
+      el('span', { class: 'en on small' }, doneToday ? 'Daily review done' + (q ? ' · ' + q + ' more' : '') : 'Daily review · ' + q + (q === 1 ? ' word' : ' words') + ' · ~5 min'),
+      doneToday ? el('span', { class: 'tick' }, '✓') : null));
     if (typeof mapExtras === 'function') mapExtras(W, nodes);   // 📮 Favores node, ✨ badges (hub.js)
     p.append(nodes);
     p.append(el('div', { class: 'row bottom' },

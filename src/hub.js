@@ -97,7 +97,7 @@ function cosasPistas(body) {
     }
     body.append(sec);
   }
-  body.append(el('div', { class: 'csec soon' }, el('div', { class: 'small' }, '🔒 Mundos 4–8: más pistas… La respuesta, en La Gran Gymkhana. (More clues in Worlds 4–8; the answer in the final Gymkhana.)')));
+  body.append(el('div', { class: 'csec soon' }, el('div', { class: 'small' }, '🔒 Mundos 5–8: más pistas… La respuesta, en La Gran Gymkhana. (More clues in Worlds 5–8; the answer in the final Gymkhana.)')));
   persist();
 }
 
@@ -107,7 +107,7 @@ const MADRID_SVG = `<svg viewBox="0 0 100 60" preserveAspectRatio="none" xmlns="
 <path d="M18 0 Q24 14 20 26 Q15 40 24 52 Q28 58 26 60" fill="none" stroke="#7fb8dc" stroke-width="2.4"/>
 <rect x="62" y="26" width="16" height="14" rx="2" fill="#9fd08a"/><text x="70" y="38" font-size="2.6" text-anchor="middle" fill="#2f5d2a">Retiro</text>
 <path d="M30 22 L60 20" stroke="#e0b070" stroke-width="1.6"/><text x="44" y="19" font-size="2.2" text-anchor="middle" fill="#8a5a20">Gran Vía</text>
-<path d="M48 27 L80 18 L96 8" stroke="#e0b070" stroke-width="1.2" stroke-dasharray="1.5 1"/><text x="88" y="16" font-size="2.2" fill="#8a5a20">Alcalá</text>
+<path d="M48 27 L80 18 L96 8" fill="none" stroke="#e0b070" stroke-width="1.2" stroke-dasharray="1.5 1"/><text x="88" y="16" font-size="2.2" fill="#8a5a20">Alcalá</text>
 <text x="50" y="58" font-size="2.6" text-anchor="middle" fill="#a08060">MADRID</text></svg>`;
 function postcardCanvas(c, w = 320, h = 180) {
   const cv = el('canvas', { width: String(w), height: String(h), class: 'pccv' });
@@ -142,7 +142,7 @@ function cosasMadrid(body) {
   for (const [x, y] of [[20, 32], [64, 90], [90, 70]]) map.append(el('span', { class: 'pin lock soon', style: `left:${x}%;top:${y}%` }, '?'));
   const worlds = el('div', { class: 'row mworlds' }, WORLDS.map(w => el('button', { class: 'tb' + (worldOpen(w.n) ? '' : ' off'), onclick: () => worldOpen(w.n) ? Screens.map(w.n) : null }, '🗺️ ' + w.n + ' · ' + w.es)));
   const got = allPostcards().filter(c => SAVE.done[c.ep]).length;
-  body.append(el('div', { class: 'small' }, '📮 ' + got + ' / ' + allPostcards().length + ' postales · Mundos 4–8: «?»'), el('div', { class: 'mwrap' }, map, card), worlds);
+  body.append(el('div', { class: 'small' }, '📮 ' + got + ' / ' + allPostcards().length + ' postales · Mundos 5–8: «?»'), el('div', { class: 'mwrap' }, map, card), worlds);
 }
 
 // ---------- 📔 Mi diario ----------
@@ -183,7 +183,7 @@ function cosasDiario(body) {
       can ? el('button', { class: 'tb dedit', 'data-w': String(W.n), onclick: () => Diario.build(W.n, () => Screens.cosas('diario')) }, e ? '✏️ Cambiar' : '✏️ Escribir') : null);
     body.append(row);
   }
-  body.append(el('div', { class: 'small' }, '🔒 Mundos 4–8: tu día, tu salud, la compra, la comida y tus planes. (More entries in Worlds 4–8.)'));
+  body.append(el('div', { class: 'small' }, '🔒 Mundos 5–8: tu salud, la compra, la comida y tus planes. (More entries in Worlds 5–8.)'));
 }
 
 // ---------- 🎧 Escucha: finished scenes with the text hidden ----------

@@ -1,5 +1,6 @@
 // Counts how often each album word of Unidad N appears in World N's fixed content.
-// Usage: node tools/coverage.js [--unit N] [--gloss] [--where]      (default: --unit 1)
+// Usage: node tools/coverage.js [--unit N] [--gloss] [--where] [--recycle]      (default: --unit 1)
+//   --recycle lists the core words of earlier units that never come back in a later world (a summary is always printed).
 //   Two numbers per word: guaranteed = lines EVERY player sees (main path; see tools/content_walk.js) and
 //   all = every line the game could show (all answer branches, optional NPCs, wrong-answer replies).
 //   The gate uses the guaranteed count: core words ≥3, extra words ≥1; for N > 1 also ≥40 recycled words from earlier units.
@@ -33,6 +34,29 @@ if (N > 1) {
 for (const w of tree.warn) console.log('⚠ ' + w);
 if (short.length) { console.log('\nBelow target (guaranteed / all paths):'); for (const v of short) console.log(`  ${v.core ? '⭐' : '  '} ${v.es.padEnd(40)} ${g.get(v.id) || 0}x / ${all.get(v.id) || 0}x`); }
 if (process.argv.includes('--where')) for (const v of unit) console.log(`  ${String(g.get(v.id) || 0).padStart(3)}x/${String(all.get(v.id) || 0).padEnd(3)} ${v.es.padEnd(40)} ${[...(where[v.id] || [])].slice(0, 6).join(', ')}`);
+// Recycling (report only for now; becomes a gate as Worlds 4–8 are built): ⭐ core words of an earlier unit that never come
+// back in ANY later world. Summary in every run; --recycle lists the words.
+{
+  const units = G.WORLDS.map(w => w.unit).sort((a, b) => a - b);
+  const per = {};
+  for (const u of units) { const r = evaluate(worldTree(u).node, t => G.matchEntries(t)); per[u] = { g: r.g, all: r.all, amb: new Set(ambientOf(worldOf(u)).flatMap(t => G.matchEntries(t))) }; }
+  console.log('\nRecycling: core words of earlier units that come back in a later world (guaranteed / only optional paths / only ambient / never)');
+  for (const u of units) {
+    const later = units.filter(x => x > u);
+    if (!later.length) { console.log(`  Unit ${u}: no later world yet (checked from World ${u + 1} on)`); continue; }
+    const core = G.VOCAB.filter(v => v.u === u && v.core);
+    const inG = v => later.some(x => (per[x].g.get(v.id) || 0) > 0), inAll = v => later.some(x => (per[x].all.get(v.id) || 0) > 0);
+    const inAmb = v => later.some(x => per[x].amb.has(v.id));
+    const back = core.filter(inG), optOnly = core.filter(v => !inG(v) && inAll(v));
+    const ambOnly = core.filter(v => !inAll(v) && inAmb(v)), never = core.filter(v => !inAll(v) && !inAmb(v));
+    console.log(`  Unit ${u} → Worlds ${later.join(', ')}: ${back.length}/${core.length} guaranteed · ${optOnly.length} only optional · ${ambOnly.length} only ambient · ${never.length} never`);
+    if (process.argv.includes('--recycle')) {
+      if (never.length) console.log('    never: ' + never.map(v => v.es).join(', '));
+      if (ambOnly.length) console.log('    only ambient: ' + ambOnly.map(v => v.es).join(', '));
+      if (optOnly.length) console.log('    only optional: ' + optOnly.map(v => v.es).join(', '));
+    }
+  }
+}
 if (process.argv.includes('--gloss')) {
   const miss = new Map();
   for (const t of [...flat.map(x => x.text), ...ambient]) for (const tok of G.tokens(t)) if (!/^[\d.,]+$/.test(tok) && !G.glossFor(tok)) miss.set(tok, (miss.get(tok) || 0) + 1);
