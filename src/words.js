@@ -5,7 +5,8 @@
 const PLACE_BG = { 'El aeropuerto': 'airport', 'La calle': 'day', 'El Ayuntamiento': 'office', 'La torre del reloj': 'tower', 'La clase de español': 'class', 'La noche': 'night',
   'El anuncio': 'bar', 'El barrio': 'day', 'El piso': 'flat', 'Amuebla el piso': 'flat', 'Por el barrio': 'day', 'La terraza': 'terraza',
   'La foto': 'flat', 'El Retiro': 'park', '¿Quién es?': 'park', 'La tienda de ropa': 'shop', 'La fiesta': 'fiesta', 'Los tejados': 'terraza',
-  'El vídeo': 'flat', 'Por la mañana': 'day', 'La encuesta': 'plaza', 'Las tareas': 'flat', 'La clase': 'class', 'A las diez': 'night' };
+  'El vídeo': 'flat', 'Por la mañana': 'day', 'La encuesta': 'plaza', 'Las tareas': 'flat', 'La clase': 'class', 'A las diez': 'night',
+  '¡Achís!': 'flat', 'Al centro de salud': 'day', 'La sala de espera': 'consulta', 'La consulta': 'consulta', 'La farmacia': 'farmacia', '¡Ayuda!': 'night' };
 function placeBg(where) { return PLACE_BG[where] || (typeof extraPlaceBg === 'function' && extraPlaceBg(where)) || null; }
 
 // the hero may have been tapped before typing a name: always show the hero's current name and voice

@@ -496,3 +496,14 @@ button .sub { display: block; font-size: .62em; font-weight: 400; color: #5b6475
 .dopt .en.on { display: inline; margin-left: .4em; }
 .dprev { background: #fff; border-radius: .6em; padding: .3em .6em; border: .12em dashed #c9b48a; font-size: .9em; }
 .dsave.off { opacity: .5; }
+/* World 5: Cuerpo (¿Dónde le duele?) */
+.cuerpo { justify-content: flex-start; padding-top: 4.6em; gap: .4em; }
+.cwrap { display: flex; flex-direction: column; gap: .3em; width: 94%; flex: 1; min-height: 0; align-items: center; background: rgba(255,248,234,.92); border-radius: .7em; padding: .4em; }
+.cbox { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; }
+.cbox svg { height: 100%; max-width: 100%; }
+.czone { fill: rgba(255,255,255,0); stroke: none; cursor: pointer; transition: fill .2s; }
+.czone:hover { fill: rgba(255,211,77,.25); }
+.czone.ok { fill: rgba(22,163,160,.45); stroke: #0e7c7b; stroke-width: 2; }
+.czone.no { fill: rgba(231,76,60,.35); }
+.escene.consulta { background: linear-gradient(#e3f1ea 0 60%, #cfd8dc 60%); }
+.escene.farmacia { background: linear-gradient(#f2fbf5 0 58%, #e8e2d6 58%); }

@@ -97,6 +97,28 @@ const Stage = {
       ctx.strokeStyle = 'rgba(80,60,40,.18)'; ctx.lineWidth = 2; for (let x = 0; x < VW; x += 30) { ctx.beginPath(); ctx.moveTo(x, 372); ctx.lineTo(x - 40, VH); ctx.stroke(); }
       emoji(ctx, '🎥', 880, 330, 46);
       label(ctx, this.board || 'PLAZA MAYOR', 480, 40, 20, '#fff', 'rgba(90,42,31,.85)');
+    } else if (b === 'consulta') {
+      // the centro de salud: pale green walls, the turn screen (board = the number), waiting-room chairs, a poster, the doctor's door
+      ctx.fillStyle = '#e3f1ea'; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = '#b9d9c8'; ctx.fillRect(0, 250, VW, 10);
+      ctx.fillStyle = '#263248'; rr(ctx, 370, 36, 220, 84, 10); ctx.fill(); label(ctx, 'TURNO', 430, 78, 20, '#ffd34d'); label(ctx, this.board || '17', 530, 78, 42, '#7df9a5');
+      ctx.fillStyle = '#fdfefe'; rr(ctx, 80, 60, 150, 170, 6); ctx.fill(); ctx.strokeStyle = '#1e8449'; ctx.lineWidth = 4; ctx.stroke();
+      emoji(ctx, '🧼', 155, 110, 40); label(ctx, 'Hay que lavarse', 155, 170, 14, '#1e5a3a'); label(ctx, 'las manos', 155, 192, 14, '#1e5a3a');
+      ctx.fillStyle = '#c9e3d6'; rr(ctx, 730, 70, 130, 280, 6); ctx.fill(); ctx.fillStyle = '#7fb89a'; ctx.beginPath(); ctx.arc(845, 220, 7, 0, 7); ctx.fill();
+      label(ctx, 'CONSULTA 3', 795, 100, 15, '#1e5a3a', 'rgba(255,255,255,.8)');
+      ctx.fillStyle = '#cfd8dc'; ctx.fillRect(0, 360, VW, 180);
+      ctx.fillStyle = '#5d8aa8'; for (let i = 0; i < 5; i++) { rr(ctx, 60 + i * 120, 318, 90, 14, 4); ctx.fill(); ctx.fillRect(66 + i * 120, 332, 8, 30); ctx.fillRect(136 + i * 120, 332, 8, 30); }
+      label(ctx, '🏥 CENTRO DE SALUD LAVAPIÉS', 480, 160, 17, '#1e5a3a', 'rgba(255,255,255,.75)');
+    } else if (b === 'farmacia') {
+      // Nuria's pharmacy: the green cross, shelves of boxes, the counter
+      ctx.fillStyle = '#f2fbf5'; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = '#27ae60'; ctx.fillRect(450, 30, 60, 160); ctx.fillRect(400, 80, 160, 60);
+      ctx.fillStyle = '#d5c4a1'; for (const x of [40, 640]) for (let j = 0; j < 3; j++) ctx.fillRect(x, 80 + j * 80, 280, 8);
+      const box = ['#e74c3c', '#3498db', '#f1c40f', '#9b59b6', '#1abc9c', '#e67e22'];
+      for (const x of [50, 650]) for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) { ctx.fillStyle = box[(i + j) % 6]; ctx.fillRect(x + i * 33, 48 + j * 80, 24, 32); }
+      ctx.fillStyle = '#7fb89a'; ctx.fillRect(0, 300, VW, 60); ctx.fillStyle = '#5e9c7c'; ctx.fillRect(0, 300, VW, 8);
+      ctx.fillStyle = '#e8e2d6'; ctx.fillRect(0, 360, VW, 180);
+      label(ctx, this.board || 'FARMACIA', 480, 230, 22, '#fff', '#27ae60');
     } else if (b === 'tower') {
       sky(ctx, 'evening', t * 20);
     } else {

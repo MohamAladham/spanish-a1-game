@@ -204,17 +204,18 @@ function inputField(kind, done) {
 // ---------- registration form overlay (Ayuntamiento) ----------
 const Form = {
   box: null, iv: null,
-  show() {
+  // def (optional, World 5 health card): { title, labels: [..], rows: hero => [[label, value]] }; no def = the empadronamiento form
+  show(def) {
     this.hide();
     this.box = el('div', { class: 'form' });
     $('#dlgroot').append(this.box);
-    const lab = 'Nombre · Apellido · Nacionalidad · Edad · Profesión · Teléfono · Correo electrónico · Domicilio';
+    const lab = def ? def.labels.join(' · ') : 'Nombre · Apellido · Nacionalidad · Edad · Profesión · Teléfono · Correo electrónico · Domicilio';
     countExposure(lab); persist();
     const draw = () => {
       const h = SAVE.hero, g = h.g;
-      const rows = [['Nombre', h.name], ['Apellido', h.surname], ['Nacionalidad', h.nat != null ? NATS[h.nat][g] : ''], ['Edad', h.age && h.surname ? h.age : ''],
+      const rows = def ? def.rows(h) : [['Nombre', h.name], ['Apellido', h.surname], ['Nacionalidad', h.nat != null ? NATS[h.nat][g] : ''], ['Edad', h.age && h.surname ? h.age : ''],
         ['Profesión', h.job != null && h.surname ? JOBS[h.job][g] : ''], ['Teléfono', h.phone], ['Correo electrónico', h.email], ['Domicilio', h.addr || '¿?']];
-      this.box.innerHTML = '<div class="fh">📝 Hoja de empadronamiento</div>' + rows.map(([k, v]) => `<div class="fr"><span>${k}</span><b>${esc(v || '')}</b></div>`).join('');
+      this.box.innerHTML = '<div class="fh">' + esc(def ? def.title : '📝 Hoja de empadronamiento') + '</div>' + rows.map(([k, v]) => `<div class="fr"><span>${esc(k)}</span><b>${esc(v || '')}</b></div>`).join('');
     };
     draw(); this.iv = setInterval(draw, 400);
   },

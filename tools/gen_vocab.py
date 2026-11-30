@@ -333,6 +333,58 @@ EMOJI.update({
  'traducir (traduzco)':'🔤','venir (vengo)':'🚶','decir (digo)':'💬','ir (voy)':'➡️','estar (estoy)':'📍','soler + infinitivo (suelo)':'🔁',
 })
 
+# Unidad 5: symptoms with every person of estar / tener, doler for every person, body expressions with their verb forms.
+_TEN = ['tengo', 'tienes', 'tiene', 'tenemos', 'tenéis', 'tienen']
+def _ten(noun, mods=('', 'mucho ', 'mucha ', 'un poco de ')):
+    return ['tener ' + noun] + [f + ' ' + m + noun for f in _TEN for m in mods]
+def _est(adj):
+    return ['estar ' + adj + 'o', 'estar ' + adj + 'a'] + [f + ' ' + m + adj + e for f in V4['estar'] for m in ('', 'muy ', 'un poco ', 'bastante ') for e in ('o', 'a', 'os', 'as')]
+FORMS.update({
+ 'No me encuentro bien.': ['no me encuentro bien', 'no te encuentras bien', 'no se encuentra bien', 'no nos encontramos bien', 'no se encuentran bien', 'no me encuentro muy bien'],
+ 'me duele + singular': [p + ' duele' for p in ('me', 'te', 'le', 'nos', 'os', 'les')],
+ 'me duelen + plural': [p + ' duelen' for p in ('me', 'te', 'le', 'nos', 'os', 'les')],
+ 'tener dolor de cabeza / garganta / espalda': ['dolor de cabeza', 'dolor de garganta', 'dolor de espalda', 'dolor de muelas', 'dolor de tripa', 'dolor de estómago'],
+ 'tener tos': _ten('tos'), 'tener fiebre': _ten('fiebre'), 'tener gripe': _ten('gripe', ('',)), 'tener náuseas': _ten('náuseas', ('', 'muchas ', 'un poco de ')),
+ 'tener sueño': _ten('sueño', ('', 'mucho ', 'un poco de ')),
+ 'estar resfriado / resfriada': _est('resfriad'), 'estar enfermo / enferma': _est('enferm'), 'estar cansado / cansada': _est('cansad'),
+ 'estar mareado / mareada': _est('maread'),
+ 'tener que + infinitivo': ['tener que'] + [f + ' que' for f in _TEN],
+ 'hay que + infinitivo': ['hay que'],
+ 'quemarse': _refl('quemarse', _AR('quem')), 'cortarse': _refl('cortarse', _AR('cort')),
+ 'recetar': ['recetar', 'receto', 'recetas', 'recetamos', 'recetan', 'le receto', 'te receto'],
+ 'caducar': ['caducar', 'caduca', 'caducan', 'caducado', 'caducada', 'caducados', 'caducadas'],
+ 'guardar reposo': ['guardar reposo'] + [f + ' reposo' for f in _AR('guard')],
+ 'hablar por los codos': _phr('hablar', ['hablo', 'hablas', 'habla', 'hablamos', 'habláis', 'hablan'], 'por los codos'),
+ 'costar un ojo de la cara': ['un ojo de la cara'],
+ 'ser todo oídos': ['todo oídos', 'toda oídos'],
+ 'tomar el pelo': _phr('tomar', V4['tomar'], 'el pelo') + ['tomando el pelo'],
+ 'no tener ni pies ni cabeza': ['ni pies ni cabeza'],
+ 'chuparse el dedo': _refl('chuparse', _AR('chup'), 'el dedo'),
+ 'estar hasta las narices': ['hasta las narices'],
+ 'echar una mano': _phr('echar', _AR('ech'), 'una mano') + ['echarme una mano', 'echarte una mano', 'echarle una mano'],
+ 'tomar (un medicamento)': V4['tomar'] and ['tomar'] + V4['tomar'],
+ 'ir al médico': ['ir al médico'] + [f + ' al médico' for f in V4['ir']],
+ 'el teléfono de emergencias (112)': ['teléfono de emergencias', '112'],
+ 'pedir (una) cita': ['pedir cita', 'pedir una cita'] + [f + ' cita' for f in V4['pedir']] + [f + ' una cita' for f in V4['pedir']],
+})
+EMOJI.update({
+ 'el cuerpo':'🧍','la cabeza':'🗣️','el pelo':'💇','la frente':'🤔','el ojo':'👁️','la nariz':'👃','la boca':'👄','la oreja':'👂','el oído':'👂',
+ 'los dientes':'🦷','las muelas':'🦷','la lengua':'👅','la garganta':'🗣️','el cuello':'🧣','el hombro':'🤷','el pecho':'🫁','la espalda':'🔙',
+ 'el estómago':'🫃','la tripa':'🫃','el brazo':'💪','el codo':'💪','la mano':'✋','el dedo':'☝️','la pierna':'🦵','la rodilla':'🦵','el tobillo':'🦶','el pie':'🦶',
+ 'hablar por los codos':'🗣️','costar un ojo de la cara':'💸','ser todo oídos':'👂','tomar el pelo':'😜','no tener ni pies ni cabeza':'🤪',
+ 'chuparse el dedo':'👶','estar hasta las narices':'😤','echar una mano':'🤝',
+ '¿Qué te pasa? / ¿Qué le pasa?':'❓','No me encuentro bien.':'🤒','me duele + singular':'🤕','me duelen + plural':'🤕',
+ 'tener dolor de cabeza / garganta / espalda':'🤕','tener tos':'😷','tener fiebre':'🤒','tener gripe':'🤧','tener náuseas':'🤢','tener sueño':'😴',
+ 'estar resfriado / resfriada':'🤧','estar enfermo / enferma':'🤒','estar cansado / cansada':'😩','estar mareado / mareada':'😵‍💫','el resfriado':'🤧',
+ 'la diarrea':'🚽','la alergia':'🌼','quemarse':'🔥','cortarse':'🩸','ir al médico':'🩺','tener que + infinitivo':'☝️','hay que + infinitivo':'📢',
+ 'el jarabe':'🧴','la aspirina':'💊','el ibuprofeno':'💊','el termómetro':'🌡️','la tirita':'🩹','la pomada / la crema':'🫙','la infusión':'🍵',
+ 'la radiografía':'🩻','el medicamento / la medicina':'💊','el botiquín':'🧰','las gasas':'⬜','las vendas':'🧻','el esparadrapo':'🎞️','las pinzas':'🥢',
+ 'el jabón':'🧼','los guantes desechables':'🧤','la jeringuilla':'💉','el suero fisiológico':'💧','la consulta':'🚪','el/la paciente':'🧑‍🦽',
+ 'el doctor / la doctora':'👩‍⚕️','tomar (un medicamento)':'💊','recetar':'📝','cada ocho horas':'🕗','guardar reposo':'🛌','la escayola':'🦴',
+ 'la camilla':'🛏️','el análisis de sangre':'🩸','la ambulancia':'🚑','el teléfono de emergencias (112)':'🆘','la urgencia':'🚨',
+ 'la tarjeta sanitaria':'💳','pedir (una) cita':'📅','la receta (médica)':'📄','caducar':'📅','gratis':'🆓',
+})
+
 def strip_accents(s):
     return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn')
 

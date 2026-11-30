@@ -182,3 +182,31 @@ Object.assign(GLOSS, {
   tira: 'throws away (tira la basura = puts the rubbish out)', tiramos: 'we throw away (tiramos la basura = we put the rubbish out)', único: 'only (masc.)',
   moncloa: '(name of a person or place)', barcelona: '(name of a person or place)', londres: '(name of a person or place)', equis: 'X (the letter) · Equis = the black cat\'s name',
 });
+// World 5 · Nuestra salud
+Object.assign(GLOSS, {
+  aaa: 'aaah (open your mouth)', acuerdas: 'you remember (¿te acuerdas? = do you remember?)', acuesta: 'goes to bed (se acuesta) · you (formal) go to bed', algún: 'any / some (before a masc. noun)',
+  ankle: '(English word: ankle)', anoche: 'last night', análisis: 'test, analysis (análisis de sangre = blood test)', bancos: 'benches · banks', bata: 'white coat, gown',
+  buenísimos: 'really good, delicious', buscarla: 'to get her, to look for her', cafés: 'coffees', caliento: 'I heat up', canción: 'song', caramelo: 'sweet (candy)',
+  caramelos: 'sweets (candies)', cesto: 'basket', chupo: 'I suck (no me chupo el dedo = I\'m not naive)', citas: 'appointments', cof: 'cough! (the sound)', consciente: 'conscious',
+  consejos: 'advice, tips', corazón: 'heart', cortado: 'cut (adj.)', cucharada: 'spoonful', cura: 'cures', curar: 'to treat, to heal', cuéntame: 'tell me', datos: 'details, data',
+  dedicáis: 'you all do for a living (¿a qué os dedicáis?)', desayunos: 'breakfasts', desea: 'wants (¿qué desea? = can I help you?)', desechables: 'disposable',
+  difícil: 'difficult', diga: 'say (formal) · ¿Dígame? = hello? (on the phone)', dolor: 'pain (dolor de cabeza = headache)', duele: 'hurts (me duele = it hurts me)',
+  duelen: 'hurt (me duelen = they hurt me)', dura: 'hard', echa: 'gives (echar una mano = to give a hand)', echarme: 'to give me (echarme una mano = to give me a hand)',
+  echas: 'you give (¿me echas una mano? = will you give me a hand?)', echo: 'I give (te echo una mano = I\'ll give you a hand)', electrónica: 'electronic', electrónicas: 'electronic (fem. pl.)',
+  enferma: 'ill (woman)', enfermo: 'ill (man)', enfermos: 'ill (plural)', entrar: 'to come in', escalones: 'steps, stairs', escalón: 'step (of a stair)',
+  espera: 'waits · wait (sala de espera = waiting room)', espere: 'wait (formal)', falta: 'lack (no hace falta = there\'s no need)', fantasma: 'ghost', fiebre: 'fever, temperature',
+  fisiológico: 'saline (suero fisiológico = saline solution)', formulario: 'form', fresa: 'strawberry', fritas: 'fried (patatas fritas = chips)', frito: 'fried', grados: 'degrees',
+  grave: 'serious', gripe: 'flu', hombres: 'men', ladra: 'barks', lana: 'wool', lavarse: 'to wash yourself (lavarse las manos = to wash your hands)', llamar: 'to call',
+  llamen: 'call (you all, formal)', llega: 'arrives', lleno: 'full', lluvia: 'rain', mala: 'bad (tener mala cara = to look ill)', malos: 'bad, nasty', marca: 'dials · dial! · brand',
+  mareada: 'dizzy (woman)', mareado: 'dizzy (man)', mejore: '(¡que se mejore! = get well soon!)', mesita: 'bedside table', miel: 'honey', miento: 'I lie (no te miento = I\'m not lying)',
+  monta: 'rides (monta a caballo = rides horses)', muchísimo: 'a lot, loads', muela: 'back tooth, molar', nieto: 'grandson', náuseas: 'nausea (tener náuseas = to feel sick)',
+  olla: 'pot, saucepan', pagas: 'you pay', pareces: 'you look like / you seem', parte: 'part', partir: '(a partir de hoy = from today)', pasaporte: 'passport',
+  pase: 'come in (formal)', pastilla: 'tablet, pill', pensarlo: 'thinking about it', pez: 'fish (alive)', piezas: 'pieces', pobre: 'poor (¡pobre! = poor thing!)', portal: 'main door, entrance hall',
+  preciosa: 'gorgeous (fem.)', preguntar: 'to ask', preocupes: '(no te preocupes = don\'t worry)', pádel: 'padel (a racket sport)', quemadura: 'burn', quemas: 'you burn yourself (te quemas)',
+  quemo: 'I burn myself (me quemo)', rara: 'strange (fem.)', recepción: 'reception', recomiendas: 'you recommend', reposo: 'rest (guardar reposo = to rest in bed)', residencia: 'residence (student halls)',
+  respirar: 'to breathe', ring: 'ring! (a phone)', roto: 'broken', sala: 'room, hall (sala de espera = waiting room)', sangre: 'blood', sanitario: 'paramedic · health (adj.)',
+  sanitarios: 'paramedics', segunda: 'second (fem.)', sentado: 'sitting', sentar: 'to sit (someone) down', señorita: 'miss, young lady', sientas: 'you sit down (te sientas)',
+  sobrina: 'niece', suegro: 'father-in-law', suero: 'serum (suero fisiológico = saline solution)', toallas: 'towels', tonto: 'silly, stupid', toque: 'tap / touch (formal)',
+  tos: 'cough', tose: 'coughs', corte: 'cut (un corte en el dedo = a cut on the finger)', hondo: 'deep (respirar hondo = to breathe deeply)', penicilina: 'penicillin', hacerle: 'to ask you (hacerle unas preguntas = to ask you a few questions)', pi: 'beep (a message)', electrocardiograma: 'ECG (heart test)', exacta: 'exact (fem.)', idiomas: 'languages', zumos: 'juices', vacío: 'empty', venda: 'bandage', seca: 'dry (fem.)', último: 'last (por último = finally)',
+});
+['garcía', 'lefebvre', 'lourdes', 'lyon', 'ortega', 'sophie', 'álex', 'whatsapp'].forEach(n => { if (!GLOSS[n]) GLOSS[n] = '(name of a person or place)'; });

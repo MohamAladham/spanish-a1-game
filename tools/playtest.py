@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless play-through. Usage: python3 tools/playtest.py [--world 1|2|3|4|x|r]   (default: every world). Screenshots go to /tmp/shots."""
+"""Headless play-through. Usage: python3 tools/playtest.py [--world 1|2|3|4|5|x|r]   (default: every world). Screenshots go to /tmp/shots."""
 import os, re, sys, time, json, pathlib
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -693,6 +693,109 @@ def world4(b):
     print('STATE', st)
     page.close()
 
+# ---------- World 5: Cuerpo (¿Dónde le duele?), Escena (sala de espera, botiquín, 112 boss), Teléfono (cita, 112), the health card ----------
+W4_DONE = json.loads(json.dumps(W3_DONE))
+W4_DONE['done'].update({f'w4e{i}': True for i in range(1, 7)}); W4_DONE['gems']['4'] = True; W4_DONE['coins'] = 75; W4_DONE['world'] = 4
+
+def cuerpo(page, name):
+    """One wrong tap first (the nurse names the part, the patient says it again, nothing else changes), then the right part in every round."""
+    if not until(page, '!!(window.DBG && DBG.cu && document.querySelector(".panel.cuerpo .czone"))', 40):
+        check(False, name + ': body shown'); return
+    n = page.evaluate('DBG.cu.n'); coins = page.evaluate('SAVE.coins')
+    for k in range(n):
+        if not until(page, f'DBG.cu.r === {k} && !document.querySelector(".panel.cuerpo .czone.ok")', 40): break
+        tgt = page.evaluate('DBG.cu.target')
+        if k == 0:
+            page.evaluate(f"""[...document.querySelectorAll('.panel.cuerpo .czone')].find(z => !z.dataset.parts.split(' ').includes({json.dumps(tgt)})).dispatchEvent(new MouseEvent('click', {{bubbles: true}}))"""); time.sleep(0.6)
+            check(page.evaluate('DBG.cu.r') == 0 and page.evaluate('SAVE.coins') == coins and 'eso es' in page.inner_text('.panel.cuerpo .mgtop').lower(),
+                  name + ': a wrong tap costs nothing and the nurse names the part')
+            until(page, '!document.querySelector(".panel.cuerpo .czone.no")', 5); time.sleep(1.5)
+        page.evaluate(f"""[...document.querySelectorAll('.panel.cuerpo .czone')].find(z => z.dataset.parts.split(' ').includes({json.dumps(tgt)})).dispatchEvent(new MouseEvent('click', {{bubbles: true}}))""")
+        if k in (0, 7): time.sleep(0.3); shot(page, name.replace(' ', '-').replace('¿', '').replace('?', '') + f'-{k}')
+        until(page, f'!document.querySelector(".panel.cuerpo") || DBG.cu.r !== {k}', 40)
+    until(page, '!document.querySelector(".panel.cuerpo")', 40)
+    check(not page.query_selector('.panel.cuerpo'), name + f': all {n} rounds done')
+
+def world5(b):
+    print('== World 5', flush=True)
+    page = new_page(b)
+    page.goto('file://' + str(ROOT / 'dist' / 'index.html'))
+    # a save from before World 5 (World 4 done, no extras fields): must load and open World 5
+    old = json.dumps(W4_DONE)
+    page.evaluate(f"localStorage.setItem(SAVE_KEY, {json.dumps(old)})"); page.reload(); time.sleep(1.0)
+    page.click('text=Jugar'); time.sleep(0.5)
+    check(page.evaluate('SAVE.done.w4e6 === true && SAVE.coins === 75'), 'old World-4 save loads (progress kept)')
+    page.evaluate('Screens.map(4)'); time.sleep(0.3)
+    if page.query_selector('.wnext'): page.click('.wnext'); time.sleep(0.4)
+    check('Mundo 5' in page.inner_text('.maphead'), 'World 5 map opens'); shot(page, 'w5-01-map')
+    check(abs(page.evaluate('worldRate()') - 1.05) < 1e-6, 'World 5 voices are a bit faster (1.05)')
+    # E1 ¡Achís! (the phone call for the appointment)
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w5-02-dormitorio'); phone_shots(page, 'w5-02-dormitorio')
+    advance(page, until=lambda: bool(page.query_selector('.panel.phone'))); time.sleep(0.5); shot(page, 'w5-03-cita'); phone(page); time.sleep(1.2)
+    advance(page); time.sleep(0.5)
+    check(page.evaluate('SAVE.done.w5e1 === true && SAVE.clues.w5c1 === 1'), 'W5 E1 done, clue «dos desayunos» given')
+    # E2 Al centro de salud (platform)
+    page.click('.node.open'); time.sleep(0.8)
+    amb = page.evaluate('["w5amb0","w5amb1","w5amb2","w5amb3"].map(k => SCRIPTS[k][0].es)')
+    check(all(amb), 'neighbours\' small talk filled (getFocusWords)')
+    advance(page); shot(page, 'w5-04-calle'); phone_shots(page, 'w5-04-calle')
+    run_platform(page, 'w5calle', [14, 26, 38, 52, 66, 80, 94, 108, 126, 138, 144]); time.sleep(1)
+    check(page.evaluate('SAVE.done.w5e2 === true'), 'W5 E2 (platform) done')
+    # E3 La sala de espera (the health card form, Sophie, the TV, La sala de espera)
+    page.click('.node.open'); time.sleep(0.6)
+    advance(page, until=lambda: bool(page.query_selector('#dlgroot .form'))); time.sleep(0.5); shot(page, 'w5-05-tarjeta'); phone_shots(page, 'w5-05-tarjeta')
+    check('Tarjeta sanitaria' in page.inner_text('#dlgroot .form') and 'Mohammed' in page.inner_text('#dlgroot .form'), 'the health card form fills in with the hero\'s data')
+    advance(page, until=lambda: bool(page.query_selector('.panel.escena'))); until(page, '!!document.querySelector(".panel.escena .ething")', 40); time.sleep(0.4)
+    check(not page.query_selector('#dlgroot .form'), 'the form is closed after the card')
+    shot(page, 'w5-06-sala'); phone_shots(page, 'w5-06-sala')
+    escena(page, 'La sala de espera')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w5e3 === true'), 'W5 E3 (La sala de espera) done')
+    # E4 La consulta (¿Dónde le duele?)
+    page.click('.node.open'); time.sleep(0.6)
+    advance(page, until=lambda: bool(page.query_selector('.panel.cuerpo'))); time.sleep(0.8)
+    shot(page, 'w5-07-cuerpo'); phone_shots(page, 'w5-07-cuerpo')
+    cuerpo(page, '¿Dónde le duele?')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w5e4 === true'), 'W5 E4 (La consulta) done')
+    # E5 La farmacia (pay, El botiquín, Inés's call)
+    c0 = page.evaluate('SAVE.coins')
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w5-08-farmacia')
+    advance(page, until=lambda: bool(page.query_selector('.panel.escena'))); until(page, '!!document.querySelector(".panel.escena .ething")', 40); time.sleep(0.4)
+    check(page.evaluate('SAVE.coins') == int(c0 - 2.5), 'the medicines cost 2,50 € (whole coins: 3 fewer)')
+    shot(page, 'w5-09-botiquin'); phone_shots(page, 'w5-09-botiquin')
+    escena(page, 'El botiquín')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w5e5 === true && SAVE.clues.w5c2 === 1'), 'W5 E5 done, clue «Inés» given')
+    # E6 ¡Ayuda! (platform) + 112 + boss + diary + gem
+    page.click('.node.open'); time.sleep(0.8); advance(page); shot(page, 'w5-10-noche'); phone_shots(page, 'w5-10-noche')
+    run_platform(page, 'w5noche', [12, 24, 36, 50, 66, 78, 92, 106, 150]); time.sleep(0.8)
+    advance(page, until=lambda: bool(page.query_selector('.panel.phone'))); time.sleep(0.5); shot(page, 'w5-11-112')
+    check(page.evaluate('window.DBG.phone') == '112', 'the emergency call dials 112')
+    phone(page); time.sleep(1.2)
+    world_end(page, 5, 'w5-12'); advance(page); time.sleep(0.6); shot(page, 'w5-13-gem')
+    check(page.evaluate('SAVE.clues.w5c3 === 1'), 'W5 clue «Equis espera solo» given')
+    check(page.evaluate('SAVE.gems[5] === true') and bool(page.query_selector('.panel.gem')), 'World 5 ends with Gema 5')
+    phone_shots(page, 'w5-13-gem')
+    check(page.evaluate('Diario.entry(5) && Diario.count(Diario.entry(5).es) === 5'), 'Mi diario 5: one line of exactly 5 words')
+    page.click('.gem button.big'); time.sleep(0.4); shot(page, 'w5-14-map-end')
+    # the World 5 extras: postcards, favours
+    page.evaluate("Screens.cosas('madrid')"); time.sleep(0.4)
+    pins = [p.get_attribute('data-id') for p in page.query_selector_all('.mmap .pin[data-id]:not(.lock)')]
+    check(all(x in pins for x in ('centrosalud', 'farmacianuria', 'ambulancia')), 'Madrid: the 3 World 5 postcards are unlocked')
+    page.click('.mmap .pin[data-id="centrosalud"]'); time.sleep(0.6); shot(page, 'w5-15-postal')
+    page.evaluate("Screens.cosas('pistas')"); time.sleep(0.4); shot(page, 'w5-16-pistas')
+    page.evaluate('Screens.favores(5)'); time.sleep(0.4); shot(page, 'w5-17-favores')
+    for fid in ('w5f1', 'w5f2'):
+        pay = page.evaluate(f'Favores.list(5).find(f => f.id === "{fid}").pay'); c0 = page.evaluate('SAVE.coins')
+        ok = favour(page, 5, fid)
+        check(ok and page.evaluate(f'SAVE.quests.{fid}.done === true') and abs(page.evaluate('SAVE.coins') - (c0 + pay)) < 1e-6, f'favour {fid}: done, pays {pay} € once')
+    page.evaluate('Screens.map(5)'); time.sleep(0.3); page.click('text=📒 Álbum'); time.sleep(0.4); shot(page, 'w5-18-album')
+    check('U5' in page.inner_text('.tabs .on'), 'album opens on Unit 5')
+    st = page.evaluate('({done: Object.keys(SAVE.done).filter(k => k.startsWith("w5")).length, coins: SAVE.coins, u5: VOCAB.filter(v=>v.u===5&&SAVE.exp[v.id]).length, gold: VOCAB.filter(v=>v.u===5&&SAVE.exp[v.id]>=3).length})')
+    print('STATE', st)
+    page.close()
+
 def extras(b):
     print('== Extras (old save, clues, favours, Tu turno, Solo audio, speed, postcards, Mi diario)', flush=True)
     page = new_page(b)
@@ -846,7 +949,7 @@ with sync_playwright() as p:
     # Playwright's own Chromium if installed (playwright install chromium), else the installed Google Chrome
     try: b = p.chromium.launch()
     except Exception: b = p.chromium.launch(channel='chrome')
-    for n, fn in (('1', world1), ('2', world2), ('3', world3), ('4', world4), ('x', extras), ('r', review)):   # --world x = extras, r = Repaso del día, both on an old save
+    for n, fn in (('1', world1), ('2', world2), ('3', world3), ('4', world4), ('5', world5), ('x', extras), ('r', review)):   # --world x = extras, r = Repaso del día, both on an old save
         if arg is None or arg == n: fn(b)
     b.close()
 print('ERRORS', len(errors)); [print(' ', e) for e in errors[:20]]

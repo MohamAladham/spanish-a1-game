@@ -97,7 +97,7 @@ function cosasPistas(body) {
     }
     body.append(sec);
   }
-  body.append(el('div', { class: 'csec soon' }, el('div', { class: 'small' }, '🔒 Mundos 5–8: más pistas… La respuesta, en La Gran Gymkhana. (More clues in Worlds 5–8; the answer in the final Gymkhana.)')));
+  body.append(el('div', { class: 'csec soon' }, el('div', { class: 'small' }, '🔒 Mundos 6–8: más pistas… La respuesta, en La Gran Gymkhana. (More clues in Worlds 6–8; the answer in the final Gymkhana.)')));
   persist();
 }
 
@@ -142,7 +142,7 @@ function cosasMadrid(body) {
   for (const [x, y] of [[20, 32], [64, 90], [90, 70]]) map.append(el('span', { class: 'pin lock soon', style: `left:${x}%;top:${y}%` }, '?'));
   const worlds = el('div', { class: 'row mworlds' }, WORLDS.map(w => el('button', { class: 'tb' + (worldOpen(w.n) ? '' : ' off'), onclick: () => worldOpen(w.n) ? Screens.map(w.n) : null }, '🗺️ ' + w.n + ' · ' + w.es)));
   const got = allPostcards().filter(c => SAVE.done[c.ep]).length;
-  body.append(el('div', { class: 'small' }, '📮 ' + got + ' / ' + allPostcards().length + ' postales · Mundos 5–8: «?»'), el('div', { class: 'mwrap' }, map, card), worlds);
+  body.append(el('div', { class: 'small' }, '📮 ' + got + ' / ' + allPostcards().length + ' postales · Mundos 6–8: «?»'), el('div', { class: 'mwrap' }, map, card), worlds);
 }
 
 // ---------- 📔 Mi diario ----------
@@ -183,7 +183,7 @@ function cosasDiario(body) {
       can ? el('button', { class: 'tb dedit', 'data-w': String(W.n), onclick: () => Diario.build(W.n, () => Screens.cosas('diario')) }, e ? '✏️ Cambiar' : '✏️ Escribir') : null);
     body.append(row);
   }
-  body.append(el('div', { class: 'small' }, '🔒 Mundos 5–8: tu salud, la compra, la comida y tus planes. (More entries in Worlds 5–8.)'));
+  body.append(el('div', { class: 'small' }, '🔒 Mundos 6–8: la compra, la comida y tus planes. (More entries in Worlds 6–8.)'));
 }
 
 // ---------- 🎧 Escucha: finished scenes with the text hidden ----------
