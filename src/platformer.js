@@ -127,18 +127,19 @@ function drawHero(ctx, x, y, face, run, air, g, hurt) {
   if (o.acc && o.acc.t === 'sombrero') { ctx.fillStyle = o.acc.c; ctx.fillRect(-16, -50, 32, 4); rr(ctx, -9, -62, 18, 13, 3); ctx.fill(); }
   ctx.restore();
 }
-function drawCat(ctx, x, y, t, face = 1) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(face, 1);
+// col / eye / k: Equis (World 9) is black with yellow eyes, the kittens are drawn small (k < 1)
+function drawCat(ctx, x, y, t, face = 1, col = '#8f98a8', eye = '#7CFC9A', k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(face * k, k);
   const b = Math.sin(t * 18) * 2;
-  ctx.fillStyle = '#8f98a8';
+  ctx.fillStyle = col;
   rr(ctx, -16, -16 + b * 0.3, 28, 12, 6); ctx.fill();                       // body
   ctx.beginPath(); ctx.arc(14, -18, 9, 0, 7); ctx.fill();                   // head
   ctx.beginPath(); ctx.moveTo(8, -24); ctx.lineTo(10, -33); ctx.lineTo(15, -26); ctx.fill();
   ctx.beginPath(); ctx.moveTo(15, -26); ctx.lineTo(20, -33); ctx.lineTo(21, -23); ctx.fill();
-  ctx.strokeStyle = '#8f98a8'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-15, -12); ctx.quadraticCurveTo(-28, -18 + b, -24, -30); ctx.stroke(); // tail
   ctx.fillRect(-12, -6, 4, 6 + b); ctx.fillRect(6, -6, 4, 6 - b);
-  ctx.fillStyle = '#7CFC9A'; ctx.fillRect(16, -21, 3, 3);                  // green eye
+  ctx.fillStyle = eye; ctx.fillRect(16, -21, 3, 3);                        // eye (green: Zeta, yellow: Equis)
   ctx.restore();
 }
 
@@ -158,7 +159,14 @@ function buildLevel(def) {
   const npcs = (def.npcs || []).map(([x, id, script, opt]) => Object.assign({ x: x * TS + 16, y: GROUND * TS, id, script, talked: false }, opt || {}));
   const enemies = (def.enemies || []).map(x => ({ x: x * TS, y: GROUND * TS - 22, vx: -50, alive: true, w: 26, h: 22, sq: 0 }));
   const signs = (def.signs || []).map(([x, es, en]) => ({ x: x * TS + 16, es, en, seen: false }));
-  return { def, W, map, qmap, coins, stickers, npcs, enemies, signs, pops: [], parts: [] };
+  // World 6: fruit stalls that drop rolling oranges (jump over them; like pigeons, they only cost hearts)
+  const stalls = (def.fruit || []).map(x => ({ x: x * TS, t: 1 + Math.random() }));
+  // World 7: terrace umbrellas you bounce on (a springy top) and waiters with trays who walk the terraces (only hearts)
+  const umbrellas = (def.umbrellas || []).map(([x, y]) => ({ x: x * TS + 16, y: y * TS, sq: 0 }));
+  const waiters = (def.waiters || []).map(x => ({ x: x * TS, x0: x * TS, vx: 55, w: 26, h: 52, t: 0 }));
+  // World 8: firecrackers on the ground (they fizz, then «¡PUM!»; only hearts) and hail (weather zones: [x, 'rain'|'hail'|'sun'])
+  const crackers = (def.petardos || []).map(x => ({ x: x * TS + 16, t: 1 + Math.random() * 2 }));
+  return { def, W, map, qmap, coins, stickers, npcs, enemies, signs, stalls, umbrellas, waiters, crackers, hail: [], hailT: 1, rolls: [], pops: [], parts: [] };
 }
 function mkSticker(x, y, es) {
   const v = VOCAB.find(e => e.es === es && e.u >= 0);
@@ -175,7 +183,11 @@ function PlatformScene(def, onFinish) {
   const L = buildLevel(def);
   const P = { x: 3 * TS, y: GROUND * TS, vx: 0, vy: 0, w: 22, h: 50, ground: true, face: 1, run: 0, inv: 0, coy: 0, buf: 0, hearts: 3, safeX: 3 * TS };
   const seenB = new Set();
-  let camX = 0, near = null, time = def.time || 'day', finished = false, zetas = (def.zeta || []).map(x => ({ x: x * TS, y: GROUND * TS, run: false, gone: false }));
+  let camX = 0, near = null, time = def.time || 'day', wx = 'sun', finished = false, zetas = (def.zeta || []).map(x => ({ x: x * TS, y: GROUND * TS, run: false, gone: false }));
+  // World 9: the black cat Equis runs ahead like Zeta; rival runners (charId) pass you; flags («¡Ánimo!») along the Gymkhana route
+  const equis = (def.equis || []).map(x => ({ x: x * TS, y: GROUND * TS, run: false, gone: false }));
+  const runners = (def.runners || []).map(([x, id]) => ({ x: x * TS, id, run: false }));
+  const flags = (def.banderas || []).map(x => ({ x: x * TS + 16, got: false }));
   const solid = (tx, ty) => { if (tx < 0 || tx >= L.W) return true; if (ty < 0) return false; if (ty >= ROWS) return false; const v = L.map[ty * L.W + tx]; return v === 1 || v === 2 || v === 3 || v === 4; };
   const tile = (tx, ty) => (tx < 0 || tx >= L.W || ty < 0 || ty >= ROWS) ? 0 : L.map[ty * L.W + tx];
   const sc = {
@@ -226,6 +238,27 @@ function PlatformScene(def, onFinish) {
       if (P.inv > 0) P.inv -= dt;
       // time of day changes
       for (const [x, m] of def.timeAt || []) if (P.x > x * TS) time = m;
+      // World 8: the weather changes along the street; hail only costs hearts, and the umbrella (a ? block) keeps it off
+      wx = 'sun'; for (const [x, m] of def.weather || []) if (P.x > x * TS) wx = m;
+      if (P.umb > 0) P.umb -= dt;
+      if (wx === 'hail') { L.hailT -= dt; if (L.hailT <= 0) { L.hailT = 0.5 + Math.random() * 0.5; L.hail.push({ x: P.x + Math.random() * 760 - 260, y: -10, vy: 300 + Math.random() * 120 }); } }
+      for (const h of L.hail) {
+        h.y += h.vy * dt; if (h.y > GROUND * TS) h.gone = true;
+        if (!h.gone && Math.abs(h.x - P.x) < 14 && h.y > P.y - P.h && h.y < P.y) {
+          h.gone = true;
+          if (P.umb > 0) floatText(h.x, P.y - P.h - 20, '☂️ ¡Plin!');
+          else if (P.inv <= 0) { hurt(false); floatText(h.x, P.y - P.h - 20, '¡Ay! ¡Graniza!'); }
+        }
+      }
+      L.hail = L.hail.filter(h => !h.gone);
+      for (const c of L.crackers) {
+        if (Math.abs(c.x - P.x) > 600) continue;
+        c.t -= dt;
+        if (c.t <= 0) {
+          c.t = 2.2 + Math.random() * 1.2; SFX.bump(); floatText(c.x, GROUND * TS - 60, '¡PUM!');
+          if (Math.abs(c.x - P.x) < 34 && P.y > GROUND * TS - 40 && P.inv <= 0) hurt(false);
+        }
+      }
       // coins & stickers
       for (const c of L.coins) if (!c.got && Math.abs(c.x - P.x) < 20 && Math.abs(c.y - (P.y - 25)) < 34) { c.got = true; SAVE.coins++; SFX.coin(); hud(); }
       for (const s of L.stickers) if (!s.got && Math.abs(s.x - P.x) < 24 && Math.abs(s.y - (P.y - 25)) < 38) collectSticker(s);
@@ -243,6 +276,32 @@ function PlatformScene(def, onFinish) {
           else if (P.inv <= 0) hurt(false);
         }
       }
+      // rolling fruit (World 6 stalls): a stall near you drops an orange every ~3 s; it rolls left along the street
+      for (const s of L.stalls) {
+        if (Math.abs(s.x - P.x) > 520 || s.x < P.x - 60) continue;
+        s.t -= dt; if (s.t <= 0) { s.t = 2.6 + Math.random(); L.rolls.push({ x: s.x, y: GROUND * TS - 12, vx: -170, a: 0 }); }
+      }
+      for (const o of L.rolls) {
+        o.x += o.vx * dt; o.a += o.vx * dt / 12;
+        if (!solid(Math.floor(o.x / TS), GROUND)) o.gone = true;
+        if (Math.abs(o.x - P.x) < 18 && P.y > o.y - 10 && P.y - P.h < o.y + 10 && P.inv <= 0) { o.gone = true; hurt(false); floatText(o.x, o.y - 30, '¡Uy, una naranja!'); }
+      }
+      L.rolls = L.rolls.filter(o => !o.gone && o.x > camX - 60);
+      // terrace umbrellas (World 7): land on the top and you bounce high
+      for (const u of L.umbrellas) {
+        if (u.sq > 0) u.sq -= dt;
+        if (P.vy > 0 && Math.abs(P.x - u.x) < 46 && prevY <= u.y + 2 && P.y >= u.y) { P.y = u.y; P.vy = -860; P.ground = false; u.sq = 0.25; SFX.jump(); }
+      }
+      // waiters with trays (World 7): they walk 3 tiles each way; jump over them, or bounce off the tray
+      for (const w of L.waiters) {
+        w.x += w.vx * dt; w.t += dt;
+        if (w.x > w.x0 + 3 * TS || w.x < w.x0 - 3 * TS) { w.vx *= -1; w.x = Math.max(w.x0 - 3 * TS, Math.min(w.x0 + 3 * TS, w.x)); }
+        const wy = GROUND * TS;
+        if (Math.abs(w.x - P.x) < (w.w + P.w) / 2 - 2 && P.y > wy - w.h - 4 && P.y - P.h < wy) {
+          if (P.vy > 50 && P.y - (wy - w.h) < 16) { P.vy = -460; SFX.bump(); floatText(w.x, wy - w.h - 20, '¡Ay, mi bandeja!'); }
+          else if (P.inv <= 0) { hurt(false); floatText(w.x, wy - w.h - 20, '¡Perdona!'); }
+        }
+      }
       for (const b of def.buildings || []) if (!seenB.has(b) && Math.abs((b[0] + b[1] / 2) * TS - P.x) < 120) { seenB.add(b); if (b[3]) { countExposure(b[3].toLowerCase()); persist(); } }
       // signs
       for (const s of L.signs) {
@@ -255,6 +314,13 @@ function PlatformScene(def, onFinish) {
         if (!z.run && z.x - P.x < 260) { z.run = true; Voice.say('¡Miau!', { v: CHARS.z.v }); }
         if (z.run) { z.x += 420 * dt; z.y = GROUND * TS - Math.abs(Math.sin(z.x / 60)) * 26; if (z.x - camX > VW + 80) z.gone = true; }
       }
+      for (const z of equis) {
+        if (z.gone) continue;
+        if (!z.run && z.x - P.x < 240) { z.run = true; Voice.say('¡Miau!', { v: CHARS.z.v, pitch: 0.8 }); }
+        if (z.run) { z.x += 380 * dt; z.y = GROUND * TS - Math.abs(Math.sin(z.x / 60)) * 30; if (z.x - camX > VW + 80) z.gone = true; }
+      }
+      for (const r of runners) { if (!r.run && Math.abs(r.x - P.x) < 300) r.run = true; if (r.run && r.x < L.W * TS) r.x += 300 * dt; }
+      for (const f of flags) if (!f.got && Math.abs(f.x - P.x) < 34) { f.got = true; SFX.coin(); floatText(f.x, GROUND * TS - 110, '🏁 ¡Ánimo!'); }
       // NPC proximity
       near = null;
       for (const n of L.npcs) if (Math.abs(n.x - P.x) < 46 && P.ground) near = n;
@@ -269,7 +335,19 @@ function PlatformScene(def, onFinish) {
     },
     draw(ctx) {
       sky(ctx, time, camX);
+      if (wx === 'rain' || wx === 'hail') {   // World 8: grey sky, dark clouds, rain
+        ctx.fillStyle = 'rgba(80,92,110,.42)'; ctx.fillRect(0, 0, VW, VH);
+        ctx.fillStyle = 'rgba(70,78,92,.9)'; for (let i = 0; i < 6; i++) cloud(ctx, ((i * 190 - camX * 0.2) % (VW + 200) + VW + 200) % (VW + 200) - 100, 46 + (i % 2) * 22);
+        if (wx === 'rain') { ctx.strokeStyle = 'rgba(220,235,250,.7)'; ctx.lineWidth = 2; for (let i = 0; i < 70; i++) { const x = (i * 53 + Game.t * 40) % VW, y = (i * 71 + Game.t * 520) % VH; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 14); ctx.stroke(); } }
+      }
       ctx.translate(-Math.round(camX), 0);
+      // falla monuments (World 8): drawn behind the tiles; climb them on their plats / steps
+      for (const [fx, fw, fh] of def.fallas || []) {
+        const x = fx * TS, w = fw * TS, h = fh * TS, g = GROUND * TS;
+        if (x > camX + VW || x + w < camX) continue;
+        ctx.fillStyle = '#a67c62'; ctx.beginPath(); ctx.moveTo(x, g); ctx.lineTo(x + w * 0.3, g - h); ctx.lineTo(x + w * 0.7, g - h); ctx.lineTo(x + w, g); ctx.fill();
+        ['🤡', '🐉', '🎭', '👑', '🐈', '🎺'].forEach((e, i) => emoji(ctx, e, x + w * (0.25 + (i % 3) * 0.25), g - h * (0.2 + Math.floor(i / 3) * 0.45), 40));
+      }
       // buildings behind
       for (const [bx, bw, bh, lab, col, door] of def.buildings || []) {
         const x = bx * TS, w = bw * TS, h = bh * TS, y = GROUND * TS - h;
@@ -331,6 +409,46 @@ function PlatformScene(def, onFinish) {
         ctx.fillStyle = '#e8a33d'; const f = Math.sin(Game.t * 16 + e.x) * 3; ctx.fillRect(-4 + f, -2, 3, 4); ctx.fillRect(3 - f, -2, 3, 4);
         ctx.restore();
       }
+      // fruit stalls + rolling oranges (World 6)
+      for (const s of L.stalls) {
+        if (s.x > camX + VW + 60 || s.x < camX - 120) continue;
+        const y = GROUND * TS;
+        ctx.fillStyle = '#8b5e3c'; ctx.fillRect(s.x - 34, y - 40, 68, 40);
+        for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? '#fdfefe' : '#e67e22'; ctx.fillRect(s.x - 40 + k * 14, y - 76, 14, 16); }
+        ctx.fillStyle = '#6b4a35'; ctx.fillRect(s.x - 38, y - 62, 4, 22); ctx.fillRect(s.x + 34, y - 62, 4, 22);
+        emoji(ctx, '🍊', s.x - 14, y - 46, 20); emoji(ctx, '🍊', s.x + 6, y - 46, 20); emoji(ctx, '🍊', s.x - 4, y - 56, 20);
+      }
+      for (const o of L.rolls) { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.a); emoji(ctx, '🍊', 0, 0, 24); ctx.restore(); }
+      // firecrackers + hail (World 8)
+      for (const c of L.crackers) {
+        if (c.x > camX + VW + 40 || c.x < camX - 40) continue;
+        const g = GROUND * TS;
+        ctx.fillStyle = '#c0392b'; rr(ctx, c.x - 7, g - 22, 14, 22, 3); ctx.fill(); ctx.fillStyle = '#f4d03f'; ctx.fillRect(c.x - 7, g - 14, 14, 4);
+        ctx.strokeStyle = '#5a3a20'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x, g - 22); ctx.quadraticCurveTo(c.x + 6, g - 30, c.x + 2, g - 34); ctx.stroke();
+        if (c.t < 0.9 && Math.floor(Game.t * 14) % 2) emoji(ctx, '✨', c.x + 2, g - 38, 18);
+        if (c.t > 2.0) emoji(ctx, '💥', c.x, g - 30, 34 + (c.t - 2) * 30);
+      }
+      ctx.fillStyle = '#fdfefe'; for (const h of L.hail) { ctx.beginPath(); ctx.arc(h.x, h.y, 5, 0, 7); ctx.fill(); }
+      // terrace umbrellas + tables (World 7)
+      for (const u of L.umbrellas) {
+        if (u.x > camX + VW + 80 || u.x < camX - 80) continue;
+        const g = GROUND * TS, sq = u.sq > 0 ? 6 : 0;
+        ctx.fillStyle = '#6b4a35'; ctx.fillRect(u.x - 3, u.y, 6, g - u.y);
+        ctx.fillStyle = '#c9a074'; rr(ctx, u.x - 26, g - 30, 52, 8, 3); ctx.fill(); ctx.fillRect(u.x - 3, g - 22, 6, 22);
+        for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? '#fdfefe' : '#c0392b'; ctx.beginPath(); ctx.moveTo(u.x, u.y - 26 + sq); ctx.lineTo(u.x - 48 + k * 16, u.y + sq); ctx.lineTo(u.x - 32 + k * 16, u.y + sq); ctx.fill(); }
+        emoji(ctx, '🍺', u.x - 14, g - 40, 16); emoji(ctx, '🫒', u.x + 12, g - 38, 14);
+      }
+      // waiters with trays (World 7)
+      for (const w of L.waiters) {
+        if (w.x > camX + VW + 60 || w.x < camX - 60) continue;
+        const g = GROUND * TS, step = Math.sin(w.t * 10) * 3;
+        ctx.fillStyle = '#fdfefe'; rr(ctx, w.x - 12, g - 44, 24, 26, 6); ctx.fill();
+        ctx.fillStyle = '#1d2433'; ctx.fillRect(w.x - 10, g - 18, 7, 18 + step); ctx.fillRect(w.x + 3, g - 18, 7, 18 - step);
+        ctx.fillStyle = '#1d2433'; ctx.fillRect(w.x - 5, g - 44, 10, 4);
+        emoji(ctx, '🧑🏻', w.x, g - 56, 26);
+        ctx.fillStyle = '#95a5a6'; ctx.fillRect(w.x + (w.vx > 0 ? 6 : -34), g - 54, 28, 4);
+        emoji(ctx, '☕', w.x + (w.vx > 0 ? 20 : -20), g - 62, 16);
+      }
       // NPCs
       for (const n of L.npcs) {
         const ci = charInfo(n.id);
@@ -342,7 +460,19 @@ function PlatformScene(def, onFinish) {
         label(ctx, ci.n, n.x, n.y + 12, 12, '#fff', 'rgba(0,0,0,.45)', 4);
       }
       for (const z of zetas) if (!z.gone) drawCat(ctx, z.x, z.y, Game.t);
+      for (const z of equis) if (!z.gone) drawCat(ctx, z.x, z.y, Game.t, 1, '#1d1d24', '#f4d03f', 1.15);
+      for (const f of flags) {
+        ctx.fillStyle = '#7f8c8d'; ctx.fillRect(f.x - 2, GROUND * TS - 96, 4, 96);
+        emoji(ctx, f.got ? '✅' : '🚩', f.x + 14, GROUND * TS - 86, 30);
+      }
+      for (const r of runners) {
+        if (r.x > camX + VW + 60 || r.x < camX - 60) continue;
+        const ci = charInfo(r.id), bob = Math.abs(Math.sin(Game.t * 14)) * 4;
+        ctx.fillStyle = ci.c || '#5b7bd5'; rr(ctx, r.x - 13, GROUND * TS - 34 - bob, 26, 26, 7); ctx.fill();
+        emoji(ctx, ci.e, r.x, GROUND * TS - 50 - bob, 34); label(ctx, ci.n, r.x, GROUND * TS + 12, 12, '#fff', 'rgba(0,0,0,.45)', 4);
+      }
       drawHero(ctx, P.x, P.y, P.face, P.run, !P.ground, SAVE.hero.g, P.inv > 0);
+      if (P.umb > 0) emoji(ctx, '☂️', P.x, P.y - P.h - 22, 34);
       for (const f of L.parts) { f.t -= 1 / 60; f.y -= 0.6; ctx.globalAlpha = Math.max(0, f.t); label(ctx, f.s, f.x, f.y, 15, '#fff', 'rgba(0,0,0,.55)'); ctx.globalAlpha = 1; }
       L.parts = L.parts.filter(f => f.t > 0);
     },
@@ -362,7 +492,7 @@ function PlatformScene(def, onFinish) {
     if (P.hearts <= 0) {
       P.hearts = 3; P.x = 3 * TS; P.y = GROUND * TS; P.safeX = P.x;
       UI.toast('¡Ay! Otra vez. 💪<br><small>Oops! Again.</small>'); Voice.say('¡Ay! Otra vez.');
-      L.enemies.forEach(e => { e.alive = true; e.sq = 0; });
+      L.enemies.forEach(e => { e.alive = true; e.sq = 0; }); L.rolls.length = 0;
     }
     hud();
   }
@@ -371,6 +501,7 @@ function PlatformScene(def, onFinish) {
     if (L.map[k] !== 3) return;
     L.map[k] = 4; L.bump = { k, t: 0.2 };
     const c = L.qmap[k], x = tx * TS + 16, y = ty * TS;
+    if (c === 'paraguas') { P.umb = 14; SFX.sticker(); floatText(x, y - 20, '☂️ ¡Un paraguas!'); countExposure('el paraguas'); persist(); return; }   // World 8
     if (!c || c === 'coin') { SAVE.coins++; SFX.coin(); hud(); L.pops.push({ x, y, vy: -380, t: 0.55 }); }
     else { const s = mkSticker(x, y - 10, c); L.pops.push({ x, y: y - 10, y0: y, vy: -300, t: 99, sticker: s }); }
   }

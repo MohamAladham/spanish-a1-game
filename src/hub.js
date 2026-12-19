@@ -28,6 +28,10 @@ function mapExtras(W, nodes) {
     const n = nodes.querySelector(`.node[style*="left:${last.x}%"]`);
     if (n) { n.classList.add('hasnew'); n.append(el('span', { class: 'newb', title: 'New ending: replay it' }, '✨')); }
   }
+  // after the Gymkhana: Season 2 is coming (a locked node where the next world would be)
+  if (W.review && worldDone(W.n) && !WORLDS.find(w => w.n === W.n + 1))
+    nodes.append(el('button', { class: 'node lock season2', style: 'left:88%;top:86%', onclick: () => UI.toast('🔒 Temporada 2 · A2: ¡muy pronto!<br><small>Season 2 (A2): coming soon.</small>') },
+      el('span', { class: 'ic' }, '🔒'), el('span', { class: 'lbl' }, 'Temporada 2 · A2'), el('span', { class: 'en on small' }, 'Season 2 · coming soon')));
   const fs = Favores.list(W.n);
   if (fs.length) {
     const open = fs.filter(f => Favores.open(f)).length, done = fs.filter(f => Favores.done(f)).length;
@@ -63,13 +67,14 @@ Screens.cosas = function (tab = 'pistas') {
   Game.setScene(MapBG);
   const p = UI.panel('cosas');
   const tabs = [['pistas', '🔎 Pistas', 'Clues'], ['madrid', '🗺️ Madrid', 'Postcards'], ['diario', '📔 Mi diario', 'My diary'], ['escucha', '🎧 Escucha', 'Audio only']];
+  if (typeof W9_PRUEBAS !== 'undefined' && worldOpen(9)) tabs.push(['gymkhana', '🏆 Gymkhana', 'The final exam']);
   p.append(el('div', { class: 'maphead' },
     el('div', {}, el('h2', {}, '🎒 Mis cosas'), el('div', { class: 'en on' }, 'My things: clues, postcards, my diary and listening practice.')),
     el('button', { class: 'xbtn', title: 'Close', onclick: () => Screens.map() }, '✕')),
     el('div', { class: 'tabs' }, tabs.map(([k, es, en]) => el('button', { class: k === tab ? 'on' : '', 'data-tab': k, onclick: () => Screens.cosas(k) }, es, el('small', { class: 'sub' }, en)))));
   const body = el('div', { class: 'cbody' });
   p.append(body);
-  ({ pistas: cosasPistas, madrid: cosasMadrid, diario: cosasDiario, escucha: cosasEscucha })[tab](body);
+  ({ pistas: cosasPistas, madrid: cosasMadrid, diario: cosasDiario, escucha: cosasEscucha, gymkhana: cosasGymkhana })[tab](body);
 };
 
 const hv = () => charInfo('h').v;
@@ -97,7 +102,14 @@ function cosasPistas(body) {
     }
     body.append(sec);
   }
-  body.append(el('div', { class: 'csec soon' }, el('div', { class: 'small' }, '🔒 Mundos 6–8: más pistas… La respuesta, en La Gran Gymkhana. (More clues in Worlds 6–8; the answer in the final Gymkhana.)')));
+  // the answer (World 9's extras.answer) once the last clue is given; before that, where it will come
+  const W9 = WORLDS.find(w => w.extras && w.extras.answer), A = W9 && W9.extras.answer, last = W9 && W9.extras.clues[W9.extras.clues.length - 1];
+  if (A && last && SAVE.clues[last.id]) {
+    body.append(el('div', { class: 'csec solved' }, el('h3', {}, '✅ Caso cerrado'),
+      el('div', { class: 'ctext' }, UI.richText(A.es, wordCtx(A.es, A.en, 'h', { where: 'Pistas' })), el('div', { class: 'en' + (SAVE.settings.showEN ? ' on' : '') }, A.en)),
+      el('div', { class: 'row clist' }, A.list.map(([es, ok]) => el('span', { class: 'tb' }, es + ' ' + ok))),
+      el('div', { class: 'cbtns' }, sayBtn(A.es), el('button', { class: 'tb en-b', onclick: e => e.currentTarget.closest('.csec').querySelector('.en').classList.toggle('on') }, 'EN'))));
+  } else body.append(el('div', { class: 'csec soon' }, el('div', { class: 'small' }, '🔒 La respuesta, en La Gran Gymkhana de Lavapiés: el sábado, 21 de marzo. (The answer comes in the Gymkhana.)')));
   persist();
 }
 
@@ -109,6 +121,10 @@ const MADRID_SVG = `<svg viewBox="0 0 100 60" preserveAspectRatio="none" xmlns="
 <path d="M30 22 L60 20" stroke="#e0b070" stroke-width="1.6"/><text x="44" y="19" font-size="2.2" text-anchor="middle" fill="#8a5a20">Gran Vía</text>
 <path d="M48 27 L80 18 L96 8" fill="none" stroke="#e0b070" stroke-width="1.2" stroke-dasharray="1.5 1"/><text x="88" y="16" font-size="2.2" fill="#8a5a20">Alcalá</text>
 <text x="50" y="58" font-size="2.6" text-anchor="middle" fill="#a08060">MADRID</text></svg>`;
+const VALENCIA_SVG = `<svg viewBox="0 0 100 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="100" height="60" fill="#f6ecd2"/><rect x="84" width="16" height="60" fill="#8cc4e6"/><text x="92" y="32" font-size="5" text-anchor="middle" fill="#2c6a94">mar</text>
+<path d="M0 22 Q20 18 34 28 Q48 38 62 34 Q74 30 84 38" fill="none" stroke="#9fd08a" stroke-width="6"/><text x="4" y="12" font-size="5" fill="#2f5d2a">Jardín del Turia</text>
+<rect x="40" y="42" width="20" height="10" rx="3" fill="#f0c9a0"/><text x="50" y="58" font-size="5" text-anchor="middle" fill="#a08060">VALÈNCIA</text></svg>`;
 function postcardCanvas(c, w = 320, h = 180) {
   const cv = el('canvas', { width: String(w), height: String(h), class: 'pccv' });
   const ctx = cv.getContext('2d'), keep = { bg: Stage.bg, cast: Stage.cast, board: Stage.board, speaker: Stage.speaker, cat: Stage.cat };
@@ -133,16 +149,23 @@ function cosasMadrid(body) {
     window.DBG = Object.assign(window.DBG || {}, { postcard: c.id });
     Voice.say(T(c.es), { v: hv() });
   };
+  const inset = el('div', { class: 'vinset', html: VALENCIA_SVG });
+  inset.append(el('button', { class: 'tb vclose', onclick: () => inset.classList.remove('on') }, '✕'));
   for (const c of allPostcards()) {
     const got = !!SAVE.done[c.ep];
     const b = el('button', { class: 'pin' + (got ? '' : ' lock') + (got && !SAVE.cards[c.id] ? ' fresh' : ''), 'data-id': c.id, style: `left:${c.pin[0]}%;top:${c.pin[1]}%`, title: got ? c.place : '?' }, got ? c.icon : '?');
     b.addEventListener('click', () => got ? show(c) : UI.toast('🔒 ?<br><small>Not visited yet</small>'));
-    map.append(b);
+    (c.map === 'valencia' ? inset : map).append(b);
   }
-  for (const [x, y] of [[20, 32], [64, 90], [90, 70]]) map.append(el('span', { class: 'pin lock soon', style: `left:${x}%;top:${y}%` }, '?'));
+  if (inset.querySelector('.pin')) {
+    const vNew = () => inset.querySelector('.pin.fresh') ? ' ✨' : '';
+    const go = el('button', { class: 'vgo', title: 'València' }, '→ Valencia' + vNew());
+    go.addEventListener('click', () => { inset.classList.toggle('on'); go.textContent = '→ Valencia' + vNew(); });
+    map.append(go, inset);
+  }
   const worlds = el('div', { class: 'row mworlds' }, WORLDS.map(w => el('button', { class: 'tb' + (worldOpen(w.n) ? '' : ' off'), onclick: () => worldOpen(w.n) ? Screens.map(w.n) : null }, '🗺️ ' + w.n + ' · ' + w.es)));
   const got = allPostcards().filter(c => SAVE.done[c.ep]).length;
-  body.append(el('div', { class: 'small' }, '📮 ' + got + ' / ' + allPostcards().length + ' postales · Mundos 6–8: «?»'), el('div', { class: 'mwrap' }, map, card), worlds);
+  body.append(el('div', { class: 'small' }, '📮 ' + got + ' / ' + allPostcards().length + ' postales'), el('div', { class: 'mwrap' }, map, card), worlds);
 }
 
 // ---------- 📔 Mi diario ----------
@@ -183,7 +206,21 @@ function cosasDiario(body) {
       can ? el('button', { class: 'tb dedit', 'data-w': String(W.n), onclick: () => Diario.build(W.n, () => Screens.cosas('diario')) }, e ? '✏️ Cambiar' : '✏️ Escribir') : null);
     body.append(row);
   }
-  body.append(el('div', { class: 'small' }, '🔒 Mundos 6–8: la compra, la comida y tus planes. (More entries in Worlds 6–8.)'));
+}
+
+// ---------- 🏆 Gymkhana (World 9): the passport and «Repite la Gymkhana» (the Evaluación final again, as an exam) ----------
+function cosasGymkhana(body) {
+  const done = worldDone(9), n = Object.keys(SAVE.gym.stamps).length;
+  const grid = el('div', { class: 'gygrid' });
+  W9_PRUEBAS.forEach(([es, en], i) => { const got = !!SAVE.gym.stamps[i + 1];
+    grid.append(el('div', { class: 'gybox' + (got ? ' got' : '') }, el('span', { class: 'gyn' }, String(i + 1)), el('span', { class: 'gyname' }, es), el('small', { class: 'gyen' }, en), got ? el('span', { class: 'gystamp' }, '🐈') : null)); });
+  body.append(el('div', { class: 'small' }, '🛂 ' + n + ' / 15 sellos'), grid);
+  const runs = SAVE.gym.runs.slice(-3).reverse();
+  if (runs.length) body.append(el('div', { class: 'csec' }, el('h3', {}, 'Tus últimas Gymkhanas'),
+    runs.map(r => el('div', { class: 'small' }, dayStr(r.day) + ' · ✓ ' + r.ok.length + ' / ' + (r.ok.length + r.redo.length) + (r.redo.length ? ' · ↻ ' + r.redo.join(', ') : '')))));
+  body.append(el('div', { class: 'gypass' },
+    el('button', { class: 'big gyexam' + (done ? '' : ' off'), onclick: () => done ? Gymkhana.examen() : UI.toast('🔒 Termina La Gran Gymkhana.<br><small>Finish the Gymkhana first.</small>') },
+      '▶ Repite la Gymkhana', el('small', { class: 'sub' }, 'The 15 tasks in a row, English off, like the real exam. Mistakes cost nothing.'))));
 }
 
 // ---------- 🎧 Escucha: finished scenes with the text hidden ----------

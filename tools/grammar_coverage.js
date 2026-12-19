@@ -69,4 +69,41 @@ for (let w = N + 1; w <= maxUnit; w++) {
   after.push(`W${w}: ${own.filter(p => (c.g.get(p.id) || 0) >= 1).length}/${own.length}`);
 }
 console.log(`\nUnit ${N} points recycled later (≥1, report only): ${after.join(' · ')}`);
-process.exitCode = ownShort.length || earlyShort.length ? 1 : 0;
+let evalShort = 0;
+// A review world (World 9, La Gran Gymkhana: W.review) also checks the 15 Evaluación final tasks: each check needs ≥3
+// guaranteed lines in its own prueba (sources named w9pK in scripts, pK / pK:… in texts()) that match one of its points.
+// Task 15 (a 60–70-word text) checks Mi diario instead: every combination of the W1–8 options must give 60–70 words.
+if (W.review) {
+  const EVAL = [
+    [1, 'personal questions', [['ser / tener / llamarse + Unit 1 questions', /^(f1\.|g2\.ser|g2\.tener|g11\.llamarse|g2\.use)/]]],
+    [2, 'gustar / doler', [['doler', /^(g8\.doler|f8\.(cabezaFiebre|piernas|tripa))/], ['gustar / encantar', /^(g8\.(gustar|encantar|gustaInf|gustanPl|aName|scale|tambien|tampoco|aMi))/]]],
+    [3, 'hay / está (kitchen)', [['hay / está', /^(g5\.|g2\.hay|f4\.enHay)/]]],
+    [4, 'hay / está (bedroom)', [['hay / está', /^(g5\.|g2\.hay|f4\.enHay)/]]],
+    [5, 'regular present', [['-ar / -er / -ir', /^g1\.(hablar|comer|vivir)/]]],
+    [6, 'describe and compare families', [['describe', /^(g7\.|f5\.)/], ['compare', /^(g18\.|f12\.(masQue|tanComo))/]]],
+    [7, 'se puede / no se puede', [['impersonal se', /^g16\.se/]]],
+    [8, 'imperative (environment)', [['imperative', /^g15\./]]],
+    [9, 'the time', [['the time', /^(g20\.|f3\.)/]]],
+    [10, 'irregular present', [['irregular present', /^(g10\.|g11\.(?!llamarse))/]]],
+    [11, 'questions about you', [['questions', /^(g16\.q|f1\.q|f12\.finde|f12\.tiempo|f6\.teGusta)/]]],
+    [12, 'estar + gerund', [['estar + gerund', /^g14\./]]],
+    [13, 'singular → plural', [['plural', /^(g3\.pl|g3\.adj|g3\.art\.(los|las|unos|unas))/]]],
+    [14, 'answer → question', [['question words', /^g16\.q/]]],
+  ];
+  console.log('\nEvaluación final · each task ≥3 lines in its own prueba (guaranteed):');
+  for (const [k, name, checks] of EVAL) {
+    const inP = x => x.sure && new RegExp(`^(w9p${k}|p${k})(:|$)`).test(x.src);
+    const res = checks.map(([lab, re]) => [lab, C.flat.filter(x => inP(x) && matchPoints(x.text).some(id => re.test(id))).length]);
+    const ok = res.every(([, n]) => n >= 3); if (!ok) evalShort++;
+    console.log(`  ${ok ? '✓' : '✗'} E${String(k).padEnd(2)} ${name.padEnd(30)} ${res.map(([l, n]) => l + ' ' + n).join(' · ')}`);
+  }
+  // E15: Mi diario of Worlds 1–8, every combination of options
+  const words = s => s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length;
+  let lo = 0, hi = 0;
+  for (const w of G.WORLDS) for (const sl of ((w.extras && w.extras.diary && w.extras.diary.slots) || [])) {
+    const ns = sl.opts.map(o => words(G.T(o.es))); lo += Math.min(...ns); hi += Math.max(...ns);
+  }
+  const okD = lo >= 60 && hi <= 70; if (!okD) evalShort++;
+  console.log(`  ${okD ? '✓' : '✗'} E15 a 60–70-word text (Mi diario)     every choice gives ${lo}–${hi} words`);
+}
+process.exitCode = ownShort.length || earlyShort.length || evalShort ? 1 : 0;

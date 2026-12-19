@@ -5,8 +5,14 @@
 const PLACE_BG = { 'El aeropuerto': 'airport', 'La calle': 'day', 'El Ayuntamiento': 'office', 'La torre del reloj': 'tower', 'La clase de español': 'class', 'La noche': 'night',
   'El anuncio': 'bar', 'El barrio': 'day', 'El piso': 'flat', 'Amuebla el piso': 'flat', 'Por el barrio': 'day', 'La terraza': 'terraza',
   'La foto': 'flat', 'El Retiro': 'park', '¿Quién es?': 'park', 'La tienda de ropa': 'shop', 'La fiesta': 'fiesta', 'Los tejados': 'terraza',
+  'La lista de la compra': 'flat', 'Al mercado': 'day', 'En el mercado': 'mercado', 'El telescopio': 'azotea', 'La tortilla': 'cocina', 'La merienda': 'azotea', 'La noche del sábado': 'night',
   'El vídeo': 'flat', 'Por la mañana': 'day', 'La encuesta': 'plaza', 'Las tareas': 'flat', 'La clase': 'class', 'A las diez': 'night',
-  '¡Achís!': 'flat', 'Al centro de salud': 'day', 'La sala de espera': 'consulta', 'La consulta': 'consulta', 'La farmacia': 'farmacia', '¡Ayuda!': 'night' };
+  '¡Achís!': 'flat', 'Al centro de salud': 'day', 'La sala de espera': 'consulta', 'La consulta': 'consulta', 'La farmacia': 'farmacia', '¡Ayuda!': 'night',
+  'El primer día': 'barra', '¡No queda pan!': 'day', 'La hora del aperitivo': 'barra', 'El menú del día': 'barra', '¿Verdad o mentira?': 'barra', 'La cena': 'barra', 'De vuelta a Lavapiés': 'night',
+  '¿Qué tiempo hace?': 'lluvia', 'Tiempo libre': 'class', 'Nubes y claros': 'day', 'La maleta': 'fisio', 'Rumbo a Valencia': 'atocha', 'La mascletà': 'valencia', 'La cremà': 'valencia',
+  'La noche de las Fallas': 'fallas',
+  'La salida': 'patio', '¡A correr!': 'shop', '¡A correr por Lavapiés!': 'day', 'Fotos, cine y contenedores': 'plazalav', 'Las doce en punto': 'plazalav',
+  'La tarde': 'azotea', 'La gran final': 'plazalav', 'Los tejados de Lavapiés': 'night', 'La Gran Gymkhana': 'plazalav' };
 function placeBg(where) { return PLACE_BG[where] || (typeof extraPlaceBg === 'function' && extraPlaceBg(where)) || null; }
 
 // the hero may have been tapped before typing a name: always show the hero's current name and voice

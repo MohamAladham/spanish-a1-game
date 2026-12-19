@@ -40,8 +40,9 @@ const Stage = {
       ctx.strokeStyle = 'rgba(90,60,30,.25)'; ctx.lineWidth = 2;
       for (let y = 380; y < VH; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VW, y); ctx.stroke(); }
       if (this.board) label(ctx, this.board, 480, 40, 18, '#5a3a20', 'rgba(255,255,255,.75)');
-    } else if (b === 'terraza') {
-      sky(ctx, 'night', t * 6);
+    } else if (b === 'terraza' || b === 'azotea') {
+      // azotea = the same roof terrace by day (World 6: Manolo's telescope, the merienda)
+      sky(ctx, b === 'azotea' ? 'day' : 'night', t * 6);
       ctx.fillStyle = '#5a4a5f'; ctx.fillRect(0, 380, VW, 160);
       ctx.fillStyle = '#8a7a8f'; ctx.fillRect(0, 372, VW, 12);
       ctx.strokeStyle = '#333'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 120); ctx.quadraticCurveTo(480, 210, VW, 120); ctx.stroke();
@@ -119,6 +120,186 @@ const Stage = {
       ctx.fillStyle = '#7fb89a'; ctx.fillRect(0, 300, VW, 60); ctx.fillStyle = '#5e9c7c'; ctx.fillRect(0, 300, VW, 8);
       ctx.fillStyle = '#e8e2d6'; ctx.fillRect(0, 360, VW, 180);
       label(ctx, this.board || 'FARMACIA', 480, 230, 22, '#fff', '#27ae60');
+    } else if (b === 'mercado') {
+      // the Mercado de San Fernando: iron roof, striped awnings, crates of fruit and fish on ice (board = the stall sign)
+      ctx.fillStyle = '#f6e7c8'; ctx.fillRect(0, 0, VW, VH);
+      ctx.strokeStyle = '#5b6b5e'; ctx.lineWidth = 6; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(96 + i * 192, 150, 96, Math.PI, 0); ctx.stroke(); }
+      ctx.fillStyle = '#5b6b5e'; for (let i = 0; i <= 5; i++) ctx.fillRect(i * 192 - 4, 150, 8, 180);
+      const aw = ['#c0392b', '#27ae60', '#2471a3', '#e67e22'];
+      for (let i = 0; i < 4; i++) for (let s = 0; s < 8; s++) { ctx.fillStyle = s % 2 ? '#fdfefe' : aw[i]; ctx.fillRect(20 + i * 235 + s * 26, 190, 26, 34); }
+      ctx.fillStyle = '#a8754d'; ctx.fillRect(0, 300, VW, 50); ctx.fillStyle = '#8b5e3c'; ctx.fillRect(0, 300, VW, 8);
+      const food = ['🍅', '🍊', '🍏', '🥔', '🧅', '🐟', '🦐', '🥚'];
+      food.forEach((f, i) => emoji(ctx, f, 60 + i * 120, 285, 34));
+      ctx.fillStyle = '#d8c3a0'; ctx.fillRect(0, 350, VW, 190);
+      label(ctx, this.board || '🧺 MERCADO DE SAN FERNANDO', 480, 60, 20, '#fff', 'rgba(47,93,80,.92)');
+    } else if (b === 'cocina') {
+      // Amparo's kitchen (5th floor): tiles, the window, the fridge, the cooker with a frying pan (board = a note on the fridge)
+      ctx.fillStyle = '#fdfefe'; ctx.fillRect(0, 0, VW, VH);
+      ctx.strokeStyle = 'rgba(41,128,185,.18)'; ctx.lineWidth = 2; for (let x = 0; x < VW; x += 40) { ctx.beginPath(); ctx.moveTo(x, 120); ctx.lineTo(x, 300); ctx.stroke(); } for (let y = 120; y < 300; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VW, y); ctx.stroke(); }
+      ctx.fillStyle = '#9ed0f0'; rr(ctx, 360, 30, 240, 150, 8); ctx.fill(); ctx.strokeStyle = '#8b5e3c'; ctx.lineWidth = 8; ctx.stroke(); ctx.beginPath(); ctx.moveTo(480, 30); ctx.lineTo(480, 180); ctx.stroke();
+      ctx.fillStyle = '#ecf0f1'; rr(ctx, 40, 60, 140, 250, 10); ctx.fill(); ctx.strokeStyle = '#95a5a6'; ctx.lineWidth = 4; ctx.stroke(); ctx.beginPath(); ctx.moveTo(40, 150); ctx.lineTo(180, 150); ctx.stroke();
+      if (this.board) { ctx.fillStyle = '#fff59d'; ctx.fillRect(70, 170, 90, 70); label(ctx, this.board, 115, 205, 13, '#5a3a20'); }
+      ctx.fillStyle = '#7f8c8d'; ctx.fillRect(700, 230, 200, 80); ctx.fillStyle = '#2c3e50'; for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.ellipse(750 + i * 100, 236, 34, 8, 0, 0, 7); ctx.fill(); }
+      emoji(ctx, '🍳', 800, 215, 46);
+      ctx.fillStyle = '#c99a6b'; ctx.fillRect(0, 310, VW, 40); ctx.fillStyle = '#f0d9b5'; ctx.fillRect(0, 350, VW, 190);
+    } else if (b === 'barra') {
+      // World 7: inside Bar Pablo, seen from the room: shelves with bottles, the big new coffee machine, the TV, the chalkboard
+      // (board = the chalkboard text, lines split by \n; 'TV' lights the TV up), the counter with tapas
+      ctx.fillStyle = '#5b3d2b'; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = '#ffd98a'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(110 + i * 185, 34, 11, 0, 7); ctx.fill(); }
+      ctx.fillStyle = '#3b2a20'; for (let j = 0; j < 2; j++) ctx.fillRect(40, 90 + j * 70, 300, 8);
+      const bot = ['🍾', '🍷', '🧃', '🍶', '🥫', '🍾'];
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) emoji(ctx, bot[(i + j) % 6], 62 + i * 50, 70 + j * 70, 30);
+      ctx.fillStyle = '#9aa3ab'; rr(ctx, 380, 120, 150, 120, 10); ctx.fill(); ctx.fillStyle = '#2c3e50'; ctx.fillRect(395, 140, 120, 26);
+      label(ctx, '☕', 455, 205, 34);
+      if (Math.sin(t * 2) > 0.6) emoji(ctx, '💨', 545, 140 - (t * 30 % 20), 30);
+      const tv = this.board === 'TV';
+      ctx.fillStyle = '#111'; rr(ctx, 590, 40, 150, 96, 6); ctx.fill(); ctx.fillStyle = tv ? '#3b6fd1' : '#26324a'; ctx.fillRect(600, 50, 130, 76);
+      if (tv) { emoji(ctx, '📺', 665, 88, 34); label(ctx, '¿VERDAD O MENTIRA?', 665, 116, 11, '#ffd34d'); }
+      ctx.fillStyle = '#2f5d50'; rr(ctx, 770, 40, 170, 230, 8); ctx.fill(); ctx.strokeStyle = '#8b5e3c'; ctx.lineWidth = 8; ctx.stroke();
+      ctx.font = '600 15px "Chalkboard SE","Comic Sans MS",cursive'; ctx.fillStyle = '#f5f5f0'; ctx.textAlign = 'center';
+      const lines = (this.board && !tv ? this.board : 'MENÚ DEL DÍA\n13,90 €\nprimero\nsegundo\npostre\npan y bebida').split('\n');
+      lines.forEach((l, i) => ctx.fillText(T(l), 855, 72 + i * 30));
+      ctx.fillStyle = '#8b5e3c'; ctx.fillRect(0, 290, VW, 26); ctx.fillStyle = '#6e4b33'; ctx.fillRect(0, 316, VW, 54);
+      ['🫒', '🥖', '🍤', '🥔'].forEach((f, i) => emoji(ctx, f, 90 + i * 70, 278, 26));
+      ctx.fillStyle = '#4d3424'; ctx.fillRect(0, 370, VW, 170);
+      label(ctx, 'BAR PABLO', 455, 30, 18, '#ffd34d', 'rgba(0,0,0,.35)');
+    } else if (b === 'lluvia' || b === 'granizo') {
+      // World 8: the flat on a rainy Monday (granizo = hail bouncing on the window sill); board = a label
+      ctx.fillStyle = '#e6e2da'; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = '#8a9aa8'; rr(ctx, 600, 50, 230, 200, 6); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.rect(600, 50, 230, 200); ctx.clip();
+      ctx.fillStyle = '#c3ccd4'; for (let i = 0; i < 4; i++) cloud(ctx, 610 + ((i * 70 + t * 10) % 260), 80 + (i % 2) * 24);
+      if (b === 'lluvia') { ctx.strokeStyle = 'rgba(220,235,250,.85)'; ctx.lineWidth = 2; for (let i = 0; i < 40; i++) { const x = 600 + (i * 37 % 230), y = 50 + ((i * 53 + t * 420) % 200); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); ctx.stroke(); } }
+      else { ctx.fillStyle = '#fff'; for (let i = 0; i < 36; i++) { const x = 600 + (i * 41 % 230), y = 50 + ((i * 67 + t * 300) % 200); ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); } }
+      ctx.restore();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 10; rr(ctx, 600, 50, 230, 200, 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(715, 50); ctx.lineTo(715, 250); ctx.moveTo(600, 150); ctx.lineTo(830, 150); ctx.stroke();
+      if (b === 'granizo') { ctx.fillStyle = '#fff'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(612 + i * 26, 262 - Math.abs(Math.sin(t * 5 + i)) * 10, 4, 0, 7); ctx.fill(); } }
+      ctx.fillStyle = '#8b6b4a'; rr(ctx, 290, 120, 110, 240, 4); ctx.fill(); ctx.fillStyle = '#f2c94c'; ctx.beginPath(); ctx.arc(385, 250, 6, 0, 7); ctx.fill();
+      emoji(ctx, '📻', 160, 250, 40); emoji(ctx, '☂️', 470, 330, 44);
+      ctx.fillStyle = '#b8936b'; ctx.fillRect(0, 360, VW, 180);
+      ctx.strokeStyle = 'rgba(90,60,30,.25)'; ctx.lineWidth = 2;
+      for (let y = 380; y < VH; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VW, y); ctx.stroke(); }
+      if (this.board) label(ctx, this.board, 480, 40, 18, '#5a3a20', 'rgba(255,255,255,.75)');
+    } else if (b === 'tele') {
+      // World 8: the TV studio: the weather map of Spain on the big screen (board = the programme name)
+      ctx.fillStyle = '#1d2b55'; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = '#26407a'; for (let i = 0; i < 8; i++) ctx.fillRect(i * 130 - 20, 0, 60, VH);
+      ctx.fillStyle = '#a9d6f0'; rr(ctx, 230, 50, 500, 290, 12); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 10; ctx.stroke();
+      ctx.fillStyle = '#f6ecd2'; ctx.beginPath(); ctx.moveTo(268, 112); ctx.lineTo(400, 92); ctx.lineTo(560, 108); ctx.lineTo(700, 140); ctx.lineTo(640, 210); ctx.lineTo(610, 290); ctx.lineTo(420, 320); ctx.lineTo(330, 300); ctx.lineTo(320, 200); ctx.lineTo(268, 180); ctx.closePath(); ctx.fill();
+      ['🌧️', '⛅', '☀️', '❄️'].forEach((e, i) => emoji(ctx, e, 340 + i * 90, 170 + (i % 2) * 70 + Math.sin(t * 2 + i) * 4, 38));
+      ctx.fillStyle = '#0f1630'; ctx.fillRect(0, 370, VW, 170);
+      emoji(ctx, '🎥', 880, 330, 46);
+      label(ctx, this.board && this.board !== 'TV' ? this.board : '📺 EL TIEMPO', 480, 30, 20, '#ffd34d', 'rgba(0,0,0,.45)');
+    } else if (b === 'clinica' || b === 'fisio') {
+      // World 8: Inés's vet clinic / Marisa's physio room (same light room as the centro de salud, another sign)
+      ctx.fillStyle = b === 'fisio' ? '#eef3fb' : '#eaf6f1'; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = '#c9d9e8'; ctx.fillRect(0, 250, VW, 10);
+      ctx.fillStyle = '#fdfefe'; rr(ctx, 80, 60, 150, 170, 6); ctx.fill(); ctx.strokeStyle = '#2471a3'; ctx.lineWidth = 4; ctx.stroke();
+      if (b === 'fisio') { emoji(ctx, '🦴', 155, 110, 40); emoji(ctx, '🏊', 155, 180, 34); ctx.fillStyle = '#85c1e9'; rr(ctx, 620, 250, 260, 40, 8); ctx.fill(); emoji(ctx, '🏋️', 520, 320, 40); }
+      else { emoji(ctx, '🐾', 155, 110, 40); emoji(ctx, '🐈🐕', 155, 180, 30); ctx.fillStyle = '#d5dbdb'; rr(ctx, 620, 250, 260, 30, 6); ctx.fill(); emoji(ctx, '🩺', 700, 236, 34); }
+      ctx.fillStyle = '#cfd8dc'; ctx.fillRect(0, 360, VW, 180);
+      label(ctx, this.board || (b === 'fisio' ? '💪 FISIOTERAPIA LAVAPIÉS' : '🐾 CLÍNICA VETERINARIA'), 480, 40, 18, '#1e3a5a', 'rgba(255,255,255,.8)');
+    } else if (b === 'atocha') {
+      // World 8: the Atocha station: the old iron roof, the tropical garden, the departures board (board = the board text)
+      ctx.fillStyle = '#e8efe6'; ctx.fillRect(0, 0, VW, VH);
+      ctx.strokeStyle = '#4d5d53'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(480, 360, 420, Math.PI, 0); ctx.stroke();
+      for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(480, 360); ctx.lineTo(480 + Math.cos(Math.PI + i * Math.PI / 8) * 420, 360 + Math.sin(Math.PI + i * Math.PI / 8) * 420); ctx.lineWidth = 2; ctx.stroke(); }
+      for (let i = 0; i < 9; i++) emoji(ctx, i % 3 ? '🌴' : '🌿', 60 + i * 105, 300 + (i % 2) * 12, 60 + (i % 3) * 10);
+      ctx.fillStyle = '#263248'; rr(ctx, 300, 70, 360, 110, 8); ctx.fill();
+      label(ctx, 'SALIDAS', 480, 92, 16, '#ffd34d');
+      (this.board || '09:00 AVE VALENCIA · VÍA 5').split('\n').forEach((l, i) => label(ctx, l, 480, 124 + i * 26, 17, '#7df9a5'));
+      ctx.fillStyle = '#b9b3a7'; ctx.fillRect(0, 360, VW, 180);
+      label(ctx, '🚉 MADRID PUERTA DE ATOCHA', 480, 30, 18, '#fff', 'rgba(77,93,83,.9)');
+    } else if (b === 'tren') {
+      // World 8: inside the AVE: seats, the luggage rack, the window (board = what you see: lluvia / campo / mar)
+      ctx.fillStyle = '#f2f4f7'; ctx.fillRect(0, 0, VW, VH);
+      const view = this.board || 'campo';
+      ctx.save(); ctx.beginPath(); for (let i = 0; i < 3; i++) { if (ctx.roundRect) ctx.roundRect(70 + i * 290, 110, 240, 150, 30); else ctx.rect(70 + i * 290, 110, 240, 150); } ctx.clip();
+      ctx.fillStyle = view === 'lluvia' ? '#8a9aa8' : '#8fd0f5'; ctx.fillRect(0, 100, VW, 170);
+      const sh = (t * 240) % 300;
+      if (view === 'mar') { ctx.fillStyle = '#2e86c1'; ctx.fillRect(0, 200, VW, 70); ctx.fillStyle = '#f7dc6f'; ctx.fillRect(0, 240, VW, 30); for (let i = 0; i < 6; i++) emoji(ctx, '🍊', ((i * 170 - sh) % VW + VW) % VW, 236, 22); }
+      else { ctx.fillStyle = view === 'lluvia' ? '#7d9b6a' : '#d4b26a'; ctx.fillRect(0, 210, VW, 60); for (let i = 0; i < 6; i++) emoji(ctx, view === 'lluvia' ? '🌳' : '🌾', ((i * 170 - sh) % VW + VW) % VW, 212, 34); if (view !== 'lluvia') emoji(ctx, '☀️', 840, 140, 40); }
+      if (view === 'lluvia') { ctx.strokeStyle = 'rgba(230,240,250,.8)'; ctx.lineWidth = 2; for (let i = 0; i < 50; i++) { const x = (i * 37 + t * 60) % VW, y = 110 + ((i * 53 + t * 400) % 150); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 10, y + 8); ctx.stroke(); } }
+      ctx.restore();
+      ctx.fillStyle = '#5b6b7a'; ctx.fillRect(0, 40, VW, 14); ctx.fillStyle = '#7f8c8d'; for (let i = 0; i < 5; i++) rr(ctx, 40 + i * 190, 18, 120, 26, 6), ctx.fill();
+      emoji(ctx, '🧳', 160, 26, 30); emoji(ctx, '🧳', 520, 26, 30);
+      ctx.fillStyle = '#7d3c98'; for (let i = 0; i < 4; i++) { rr(ctx, 40 + i * 240, 290, 170, 90, 14); ctx.fill(); }
+      ctx.fillStyle = '#ccd1d1'; ctx.fillRect(0, 380, VW, 160);
+      label(ctx, '🚄 AVE MADRID – VALÈNCIA · COCHE 5', 480, 76, 15, '#fff', 'rgba(29,36,51,.8)');
+    } else if (b === 'valencia') {
+      // World 8: Luis's street in Valencia during Las Fallas: balconies with flags, orange trees, a falla in the square (board = label)
+      sky(ctx, 'day', t * 6);
+      ctx.fillStyle = '#f0d9a8'; ctx.fillRect(0, 80, 420, 300); ctx.fillStyle = '#e9b98a'; ctx.fillRect(560, 60, 400, 320);
+      ctx.fillStyle = '#5a6b7a'; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { ctx.fillRect(30 + i * 100, 110 + j * 80, 40, 50); ctx.fillRect(590 + i * 95, 90 + j * 85, 40, 52); }
+      ctx.strokeStyle = '#333'; ctx.lineWidth = 3; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.moveTo(22 + i * 100, 162 + j * 80); ctx.lineTo(78 + i * 100, 162 + j * 80); ctx.stroke(); }
+      for (let i = 0; i < 8; i++) { ctx.fillStyle = ['#f1c40f', '#c0392b'][i % 2]; ctx.fillRect(40 + i * 110, 70, 30, 6); }
+      ctx.fillStyle = '#7d6b5d'; ctx.beginPath(); ctx.moveTo(430, 370); ctx.lineTo(490, 120); ctx.lineTo(550, 370); ctx.fill();
+      ['🤡', '🐉', '🎭', '👑'].forEach((e, i) => emoji(ctx, e, 490 + (i % 2 ? 18 : -18), 330 - i * 52, 34));
+      emoji(ctx, '🌳', 60, 330, 70); emoji(ctx, '🍊', 52, 312, 18); emoji(ctx, '🌳', 900, 330, 70); emoji(ctx, '🍊', 908, 314, 18);
+      ctx.fillStyle = '#d6c7a6'; ctx.fillRect(0, 370, VW, 170);
+      label(ctx, this.board || 'VALÈNCIA · LES FALLES', 480, 30, 18, '#fff', 'rgba(192,57,43,.85)');
+    } else if (b === 'turia') {
+      // World 8: the Turia gardens (the old river bed): grass, a running track, palm trees, the Ciudad de las Artes far away
+      sky(ctx, 'day', t * 8);
+      ctx.fillStyle = '#dfe7ec'; ctx.beginPath(); ctx.ellipse(760, 300, 150, 60, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#c7d3da'; ctx.beginPath(); ctx.moveTo(620, 300); ctx.quadraticCurveTo(700, 190, 900, 250); ctx.lineTo(900, 300); ctx.fill();
+      ctx.fillStyle = '#86c06c'; ctx.fillRect(0, 300, VW, 240);
+      ctx.fillStyle = '#d98b5f'; ctx.fillRect(0, 380, VW, 60); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(0, 395 + k * 15); ctx.lineTo(VW, 395 + k * 15); ctx.stroke(); }
+      for (let i = 0; i < 6; i++) emoji(ctx, '🌴', 40 + i * 120, 290 + (i % 2) * 10, 66);
+      emoji(ctx, '🚴', ((t * 120) % (VW + 100)) - 50, 360, 32); emoji(ctx, '🏃‍♀️', VW - ((t * 90) % (VW + 100)) + 50, 370, 30);
+      label(ctx, this.board || 'EL JARDÍN DEL TURIA', 480, 30, 18, '#fff', 'rgba(39,174,96,.85)');
+    } else if (b === 'fallas') {
+      // World 8: a falla at night: the monument, the crowd, fireworks; when board says CREMÀ the falla burns
+      const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#0f1a3a'); g.addColorStop(1, '#5a2a3a'); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+      for (let i = 0; i < 5; i++) { const ph = (t * 0.6 + i * 0.37) % 1, x = 120 + i * 180, y = 160 - ph * 60; ctx.globalAlpha = 1 - ph; ctx.strokeStyle = ['#f1c40f', '#e74c3c', '#5dade2', '#2ecc71', '#f5b041'][i]; ctx.lineWidth = 3; for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * ph * 20, y + Math.sin(a) * ph * 20); ctx.lineTo(x + Math.cos(a) * ph * 60, y + Math.sin(a) * ph * 60); ctx.stroke(); } }
+      ctx.globalAlpha = 1;
+      const burn = /CREM/.test(this.board || '');
+      ctx.fillStyle = '#8e6e5a'; ctx.beginPath(); ctx.moveTo(380, 380); ctx.lineTo(480, 120); ctx.lineTo(580, 380); ctx.fill();
+      ['🤡', '🐉', '🎭', '👑', '🐈'].forEach((e, i) => emoji(ctx, e, 480 + (i % 2 ? 26 : -26), 350 - i * 48, 36));
+      if (burn) for (let i = 0; i < 14; i++) emoji(ctx, '🔥', 390 + (i * 53 % 190), 370 - ((i * 37 + t * 120) % 240), 30 + (i % 3) * 8);
+      ctx.fillStyle = '#3b2a3a'; ctx.fillRect(0, 380, VW, 160);
+      for (let i = 0; i < 16; i++) emoji(ctx, ['🧑🏻', '👩🏽', '👨🏼', '👧🏻'][i % 4], 30 + i * 60, 400 + (i % 2) * 10, 30);
+      label(ctx, this.board || 'LA NIT DEL FOC', 480, 30, 18, '#fff', 'rgba(192,57,43,.85)');
+    } else if (b === 'patio') {
+      // World 9: the courtyard of Elena's school: brick walls, the start banner, bunting, a table with the passports
+      sky(ctx, 'day', t * 6);
+      ctx.fillStyle = '#c0704a'; ctx.fillRect(0, 90, VW, 290);
+      ctx.strokeStyle = 'rgba(90,40,20,.25)'; ctx.lineWidth = 2; for (let y = 110; y < 380; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VW, y); ctx.stroke(); }
+      ctx.fillStyle = '#9ed0f0'; for (let i = 0; i < 5; i++) { rr(ctx, 60 + i * 180, 130, 90, 80, 6); ctx.fill(); }
+      ctx.strokeStyle = '#555'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 60); ctx.quadraticCurveTo(480, 120, VW, 60); ctx.stroke();
+      for (let i = 0; i < 16; i++) { const x = 20 + i * 60, y = 60 + Math.sin(Math.PI * x / VW) * 30; ctx.fillStyle = ['#e74c3c', '#f1c40f', '#27ae60', '#2980b9'][i % 4]; ctx.beginPath(); ctx.moveTo(x - 12, y); ctx.lineTo(x + 12, y); ctx.lineTo(x, y + 22); ctx.fill(); }
+      ctx.fillStyle = '#7d3c98'; rr(ctx, 280, 236, 400, 44, 8); ctx.fill(); label(ctx, '🏁 SALIDA · META 🏁', 480, 258, 20, '#fff');
+      ctx.fillStyle = '#d5c4a1'; ctx.fillRect(0, 380, VW, 160);
+      if (this.board) label(ctx, this.board, 480, 30, 18, '#fff', 'rgba(125,60,152,.9)');
+    } else if (b === 'plazalav') {
+      // World 9: the plaza de Lavapiés on Gymkhana day: old facades with balconies, the big tree, the fountain, bunting, a stage
+      sky(ctx, 'day', t * 6);
+      const cols = ['#e8c39e', '#d98c6a', '#f0d9a8', '#c9a074', '#e5b38a'];
+      for (let i = 0; i < 5; i++) { ctx.fillStyle = cols[i]; ctx.fillRect(i * 192, 70 + (i % 2) * 24, 192, 310); ctx.fillStyle = '#5a3a20'; for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) { ctx.fillRect(i * 192 + 30 + k * 56, 110 + (i % 2) * 24 + j * 70, 24, 36); ctx.fillRect(i * 192 + 24 + k * 56, 148 + (i % 2) * 24 + j * 70, 36, 4); } }
+      ctx.strokeStyle = '#444'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 90); ctx.quadraticCurveTo(480, 150, VW, 90); ctx.stroke();
+      for (let i = 0; i < 16; i++) { const x = 20 + i * 60, y = 90 + Math.sin(Math.PI * x / VW) * 30; ctx.fillStyle = ['#e74c3c', '#f1c40f', '#27ae60', '#2980b9'][i % 4]; ctx.beginPath(); ctx.moveTo(x - 12, y); ctx.lineTo(x + 12, y); ctx.lineTo(x, y + 22); ctx.fill(); }
+      ctx.fillStyle = '#cbbfa8'; ctx.fillRect(0, 372, VW, 168);
+      emoji(ctx, '🌳', 55, 320, 120); emoji(ctx, '⛲', 910, 360, 66);
+      if (this.board) label(ctx, this.board, 480, 40, 18, '#fff', 'rgba(160,64,0,.88)');
+    } else if (b === 'cine') {
+      // World 9: the neighbourhood cinema: red seats, the screen, the light of the projector
+      ctx.fillStyle = '#2b1a1f'; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = '#eef2f7'; rr(ctx, 210, 40, 540, 200, 6); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,200,.08)'; ctx.beginPath(); ctx.moveTo(480, 540); ctx.lineTo(210, 240); ctx.lineTo(750, 240); ctx.fill();
+      emoji(ctx, '🎬', 480, 140, 70);
+      ctx.fillStyle = '#7b241c'; for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) { rr(ctx, 30 + i * 78 + (r % 2) * 20, 300 + r * 70, 60, 50, 10); ctx.fill(); }
+      if (this.board) label(ctx, this.board, 480, 270, 18, '#ffd34d', 'rgba(0,0,0,.6)');
+    } else if (b === 'trastero') {
+      // World 9: Amparo's storeroom: boxes, old suitcases, the little broken window, the nest on the floor
+      ctx.fillStyle = '#5d4a3a'; ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = '#7a6250'; ctx.fillRect(0, 380, VW, 160);
+      ctx.fillStyle = '#2c3e50'; rr(ctx, 420, 30, 120, 70, 4); ctx.fill(); ctx.strokeStyle = '#ccc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(430, 40); ctx.lineTo(470, 80); ctx.lineTo(500, 50); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,240,180,.12)'; ctx.beginPath(); ctx.moveTo(420, 100); ctx.lineTo(540, 100); ctx.lineTo(700, 540); ctx.lineTo(260, 540); ctx.fill();
+      emoji(ctx, '📦', 80, 300, 90); emoji(ctx, '📦', 160, 330, 70); emoji(ctx, '🧳', 880, 320, 80); emoji(ctx, '🧳', 800, 345, 60);
+      ctx.fillStyle = '#c9a074'; ctx.beginPath(); ctx.ellipse(480, 430, 190, 46, 0, 0, 7); ctx.fill();
+      ['🧣', '🧦', '📰', '🧻', '🧶', '🧶'].forEach((e, i) => emoji(ctx, e, 330 + i * 60, 430 + (i % 2) * 14, 34));
+      if (this.board) label(ctx, this.board, 480, 140, 18, '#fff', 'rgba(0,0,0,.5)');
     } else if (b === 'tower') {
       sky(ctx, 'evening', t * 20);
     } else {
@@ -131,6 +312,8 @@ const Stage = {
       const x = n === 1 ? 480 : 170 + i * (620 / Math.max(1, n - 1)), y = 330;
       const ci = charInfo(id), sp = this.speaker === id;
       if (id === 'z') { drawCat(ctx, x, y + 8, sp ? t : 0); return; }
+      if (id === 'equis') { drawCat(ctx, x, y + 8, sp ? t : 0, -1, '#1d1d24', '#f4d03f', 1.25); return; }   // World 9: Equis, big, black, yellow eyes
+      if (id === 'gatitos') { [['#8f98a8', -36], ['#1d1d24', 0], ['#b0b6c2', 36]].forEach(([c, dx], k) => drawCat(ctx, x + dx, y + 8 - (k % 2) * 6, t * 0.5 + k, k % 2 ? -1 : 1, c, '#7CFC9A', 0.55)); return; }
       if (id === 'h') { ctx.save(); ctx.translate(x, y); ctx.scale(1.6, 1.6); drawHero(ctx, 0, 0, 1, 0, false, SAVE.hero.g); ctx.restore(); return; }
       emoji(ctx, ci.e, x, y - 50 - (sp ? Math.abs(Math.sin(t * 6)) * 6 : 0), sp ? 92 : 80);
     });

@@ -17,19 +17,30 @@ const flat = flatten(tree.node), ambient = ambientOf(W);
 const where = {};
 for (const x of flat) for (const id of G.matchEntries(x.text)) (where[id] = where[id] || new Set()).add(x.src + (x.sure ? '' : '?'));
 
-const unit = G.VOCAB.filter(v => v.u === N || (N === 1 && v.u === 0));
-const need = v => (v.core ? 3 : 1);
+// A review world (World 9, La Gran Gymkhana: W.review) has no CSV unit of its own. Its gate (approved 2026-12-11):
+// the last unit's core words ≥1 (its first later world), ≥300 different earlier words, and a report of every core word met.
+const REVIEW = !!W.review, LAST = Math.max(...G.VOCAB.map(v => v.u));
+const unit = REVIEW ? G.VOCAB.filter(v => v.u === LAST && v.core) : G.VOCAB.filter(v => v.u === N || (N === 1 && v.u === 0));
+const need = v => (REVIEW ? 1 : v.core ? 3 : 1);
 const short = unit.filter(v => (g.get(v.id) || 0) < need(v));
 const cnt = (m, f) => unit.filter(v => f(v) && (m.get(v.id) || 0) >= need(v)).length;
 console.log(`World ${N} · lines of Spanish: ${flat.length}, guaranteed ${flat.filter(x => x.sure).length} (+ ${ambient.length} ambient lines, not counted)`);
-for (const [lab, m] of [['guaranteed', g], ['all paths ', all]])
+if (REVIEW) for (const [lab, m] of [['guaranteed', g], ['all paths ', all]])
+  console.log(`Review world · Unit ${LAST} core words ≥1 (${lab}): ${cnt(m, () => true)}/${unit.length}`);
+else for (const [lab, m] of [['guaranteed', g], ['all paths ', all]])
   console.log(`Unit ${N} words met (${lab}): ${cnt(m, () => true)}/${unit.length}  (core ≥3: ${cnt(m, v => v.core)}/${unit.filter(v => v.core).length}, extra ≥1: ${cnt(m, v => !v.core)}/${unit.filter(v => !v.core).length})` +
     (N === 1 ? `  · extra rows (not in book): ${cnt(m, v => v.u === 0)}/${unit.filter(v => v.u === 0).length}` : ''));
 let recycledOk = true;
 if (N > 1) {
+  const minRec = REVIEW ? 300 : 40;
   const rec = m => G.VOCAB.filter(v => v.u >= 1 && v.u < N && m.get(v.id)).length;
-  recycledOk = rec(g) >= 40;
-  console.log(`Recycled from earlier units: ${rec(g)} different words guaranteed, ${rec(all)} all paths ${recycledOk ? '✓' : '(target ≥40)'}`);
+  recycledOk = rec(g) >= minRec;
+  console.log(`Recycled from earlier units: ${rec(g)} different words guaranteed, ${rec(all)} all paths ${recycledOk ? '✓' : '(target ≥' + minRec + ')'}`);
+  if (REVIEW) {
+    const core = G.VOCAB.filter(v => v.u >= 1 && v.u <= LAST && v.core), met = m => core.filter(v => m.get(v.id)).length;
+    console.log(`Core words of Units 1–${LAST} met here (report, target ≥450): ${met(g)}/${core.length} guaranteed · ${met(all)}/${core.length} all paths`);
+    for (let u = 1; u <= LAST; u++) { const cu = core.filter(v => v.u === u); console.log(`  Unit ${u}: ${cu.filter(v => g.get(v.id)).length}/${cu.length}`); }
+  }
 }
 for (const w of tree.warn) console.log('⚠ ' + w);
 if (short.length) { console.log('\nBelow target (guaranteed / all paths):'); for (const v of short) console.log(`  ${v.core ? '⭐' : '  '} ${v.es.padEnd(40)} ${g.get(v.id) || 0}x / ${all.get(v.id) || 0}x`); }

@@ -82,6 +82,9 @@ yes('g14.reflex', 'Me estoy duchando.', 'Estoy duchándome.');
 
 // ---- 15. imperative
 yes('g15.tu', '¡Mira!', 'Habla más despacio, por favor.', 'Escucha: es la radio.'); no('g15.tu', 'Mi madre habla muy rápido.', 'Ella come pescado.');
+// World 9 (Barrio limpio): tira / echa / apaga as commands, not the indicative
+yes('g15.tu', '¡Tira la botella al contenedor amarillo!', '¡Echa la piel del plátano al marrón!', 'Y en casa: ¡apaga la luz!'); no('g15.tu', 'Irene apaga la luz por la noche.', 'Pablo echa sal a la tortilla.');
+yes('g15.tuNo', 'No cojas el coche.'); yes('g15.vosNo', 'No cojáis el ascensor.'); no('g15.tuNo', 'No coges el metro.');
 yes('g15.tuNo', 'No hables tan rápido.', 'No comas eso.', 'No te preocupes.'); no('g15.tuNo', 'No hablas inglés.', 'No comes carne.');
 yes('g15.usted', 'Hable más despacio, por favor.', '¡Corra!', 'Gire a la derecha.'); no('g15.usted', '¡Venga, vamos!');
 yes('g15.vos', '¡Escuchad!', 'Comed la sopa.', 'Escribid vuestro nombre.', 'Sentaos, por favor.'); no('g15.vos', 'Me llamo Mohammed.', 'Vivo en Madrid.', 'Tengo una pared blanca.', 'Es la verdad.', 'Usted es muy amable.');
@@ -142,6 +145,8 @@ yes('f8.medico', 'Tienes que ir al médico.'); yes('f8.agua', 'Hay que beber muc
 yes('f9.ayuda', '¡Ayuda! Llamen al 112.', 'Llamen al uno, uno, dos.'); no('f9.ayuda', '¡Muchas gracias por tu ayuda!');
 yes('f9.pecho', 'Mi amigo está muy mal. Le duele mucho el pecho.'); yes('f9.ambulancia', 'Necesito una ambulancia.'); yes('f9.fuego', 'Hay fuego en el edificio.');
 yes('f10.cuestan', '¿Cuánto cuestan los tomates?'); yes('f10.vale', '¿Cuánto vale la lechuga?'); yes('f10.kilo', 'Quiero un kilo de manzanas y medio kilo de uvas.');
+yes('g15.irr.ve', 'Irene, ve a la cocina y trae la tetera.'); yes('g15.irr.ve', '{name}, ve a la nevera y saca los huevos.'); no('g15.irr.ve', 'Manolo lo ve a las doce.');
+yes('g15.irr.sal', 'Martina, sal de la cocina, por favor.'); no('g15.irr.sal', 'Pon un poco de sal en la sartén.');
 yes('f10.mePone', '¿Me pone una docena de huevos, por favor?'); no('f10.mePone', 'Me pone nervioso.');
 yes('f10.algoMas', '¿Algo más? – No, nada más, gracias.'); no('f10.algoMas', 'Quiero algo más grande.');
 yes('f10.todo', '¿Cuánto es todo?'); yes('f10.tarjeta', '¿Puedo pagar con tarjeta?');

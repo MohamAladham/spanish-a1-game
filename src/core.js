@@ -19,6 +19,7 @@ const DEFAULT_SAVE = () => ({
   boss: {},       // world -> true once its language "boss" is won
   diary: {},      // 📔 world -> { slotId: option index } (Mi diario)
   cards: {},      // 🗺️ postcard id -> 1 once seen
+  gym: { stamps: {}, runs: [] },   // 🏆 World 9: passport stamps (prueba k -> 1) and «Repite la Gymkhana» runs { day, ok: [k], redo: [k] }
   // 🔁 Repaso del día (spaced repetition). items: key ('v' + album id, or 'w:' + tapped word) -> { b: box 0–5, due, last: day numbers, seen, miss }
   review: { v: 1, items: {}, days: {} },   // days: 'YYYY-MM-DD' -> { n: cards answered, nu: new album words, ok: 👍 }
   settings: { rate: 0.95, slow: false, showEN: false, tu: true },   // tu = 🗣️ Tu turno (shadowing) on chosen lines
@@ -37,6 +38,9 @@ function loadSave() {
   const R = SAVE.review && typeof SAVE.review === 'object' ? SAVE.review : {};
   SAVE.review = Object.assign(DEFAULT_SAVE().review, R);
   for (const k of ['items', 'days']) if (!SAVE.review[k] || typeof SAVE.review[k] !== 'object') SAVE.review[k] = {};
+  // gym (World 9) is nested too: old saves get it empty
+  const G = SAVE.gym && typeof SAVE.gym === 'object' ? SAVE.gym : {};
+  SAVE.gym = { stamps: G.stamps && typeof G.stamps === 'object' ? G.stamps : {}, runs: Array.isArray(G.runs) ? G.runs : [] };
   try { migrateWords(); } catch (e) {}
   try { migrateReview(); } catch (e) {}
   try { if (typeof migrateExtras === 'function') migrateExtras(); } catch (e) {}
@@ -145,7 +149,7 @@ function matchEntries(text) {
     const c = FORM_INDEX.get(t[i]); if (!c) continue;
     for (const f of c) {
       let ok = true;
-      for (let k = 1; k < f.toks.length; k++) if (t[i + k] !== f.toks[k]) { ok = false; break; }
+      for (let k = 1; k < f.toks.length; k++) if (i + k >= t.length || (f.toks[k] !== '*' && t[i + k] !== f.toks[k])) { ok = false; break; }   // '*' = any one word (World 8: más * que)
       if (ok) found.add(f.id);
     }
   }

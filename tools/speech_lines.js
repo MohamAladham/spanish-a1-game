@@ -59,7 +59,7 @@ for (const L of Object.values(G.LEVELS)) {
   walk(L.intro || []); addT(L.exitMsg, 'n');
   for (const s of L.signs || []) addT(s[1], 'n');
   for (const s of L.stickers || []) add(G.mkSticker(0, 0, s[2]).say, G.NARR);
-  for (const q of L.q || []) if (q[2] !== 'coin') add(G.mkSticker(0, 0, q[2]).say, G.NARR);
+  for (const q of L.q || []) if (q[2] !== 'coin' && q[2] !== 'paraguas') add(G.mkSticker(0, 0, q[2]).say, G.NARR);
 }
 addT('¿Y Zeta? Habla con la gente.', 'n');
 add('¡Miau!', G.CHARS.z.v);

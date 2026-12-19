@@ -280,6 +280,7 @@ const Favores = {
       else if (k.kit === 'escena') Escena(k.def, () => { stage(); next(); });
       else if (k.kit === 'ordena') { Stage.set(k.bg || f.bg, [], ''); Ordena(k.def, () => { stage(); next(); }); }
       else if (k.kit === 'barrio') PorElBarrio(k.def, () => { stage(); next(); });
+      else if (k.kit === 'puesto') Puesto(k.def, () => { stage(); next(); });   // World 6: buy at a stall + pay
     };
     const finish = () => {
       stage();
@@ -380,6 +381,7 @@ function extrasTexts(X) {
       if (k.kit === 'escena') esc(k.def, src, 'opt');
       if (k.kit === 'ordena') { add(k.def.intro, k.def.who, src, 'opt'); add(k.def.end, k.def.who, src, 'opt'); for (const it of k.def.items) add(it.es, k.def.who, src, 'opt'); }
       if (k.kit === 'barrio') for (const R of k.def.rounds) { add(R.say, R.who, src, 'opt'); add(R.yes, R.who, src, 'opt'); }
+      if (k.kit === 'puesto') { add(k.def.intro, k.def.who, src, 'opt'); add(k.def.end, k.def.who, src, 'opt'); for (const R of k.def.rounds) { add(R.say, R.who || k.def.who, src, 'opt'); add(R.yes, R.who || k.def.who, src, 'opt'); } for (const it of k.def.items) add(it.label, null, src, 'opt'); }
     }
   }
   return out;
@@ -392,6 +394,7 @@ function extrasSpeech(X) {
   for (const f of X.favores || []) for (const k of f.kits) {
     if (k.kit === 'escena') esc(k.def);
     if (k.kit === 'barrio') for (const R of k.def.rounds) for (const pl of k.def.places) if (pl.id !== R.target) out.push([(k.def.thatIs || 'No, eso es') + ' ' + pl.art + '.', R.who]);
+    if (k.kit === 'puesto') for (const R of k.def.rounds) out.push([R.pay != null ? k.def.over : k.def.wrong, R.who || k.def.who]);
   }
   return out;
 }

@@ -260,7 +260,8 @@ const Screens = {
     if (!worldOpen(W.n)) return Screens.map(open[open.length - 1].n);
     SAVE.world = W.n; persist();
     const p = UI.panel('map');
-    const total = VOCAB.filter(v => v.u === W.unit).length, seen = VOCAB.filter(v => v.u === W.unit && SAVE.exp[v.id]).length;
+    const inW = v => (W.review ? v.u >= 1 && v.u < W.unit : v.u === W.unit);   // World 9 (review): the whole A1 album
+    const total = VOCAB.filter(inW).length, seen = VOCAB.filter(v => inW(v) && SAVE.exp[v.id]).length;
     const prevW = WORLDS.find(w => w.n === W.n - 1), nextW = WORLDS.find(w => w.n === W.n + 1);
     p.append(el('div', { class: 'maphead' },
       el('div', { class: 'wsw' },
@@ -290,7 +291,7 @@ const Screens = {
     if (typeof mapExtras === 'function') mapExtras(W, nodes);   // 📮 Favores node, ✨ badges (hub.js)
     p.append(nodes);
     p.append(el('div', { class: 'row bottom' },
-      el('button', { onclick: () => Screens.album(W.unit) }, '📒 Álbum'),
+      el('button', { onclick: () => Screens.album(W.review ? 8 : W.unit) }, '📒 Álbum'),
       wordsButton('map'),
       typeof cosasButton === 'function' ? cosasButton() : null,
       SAVE.gems[W.n] ? el('button', { onclick: () => Screens.gem(W.n) }, '💎 Gema ' + W.n) : null,
@@ -298,7 +299,7 @@ const Screens = {
       el('button', { onclick: () => Screens.title() }, '🏠')));
   },
   album(unit) {
-    if (!unit) { const w = WORLDS.find(x => x.n === SAVE.world); unit = w ? w.unit : 1; }
+    if (!unit) { const w = WORLDS.find(x => x.n === SAVE.world); unit = w ? Math.min(8, w.unit) : 1; }
     Game.setScene(MapBG);
     const p = UI.panel('album');
     const tabs = el('div', { class: 'tabs' });
@@ -344,7 +345,7 @@ const Screens = {
   },
   gem(world) {
     const p = UI.panel('gem');
-    p.append(el('div', { class: 'maphead' }, el('h2', {}, '💎 Gema de gramática · Unidad ' + world), el('button', { onclick: () => Screens.map() }, '✕')));
+    p.append(el('div', { class: 'maphead' }, el('h2', {}, '💎 Gema de gramática · ' + (world === 9 ? 'La Gran Gymkhana' : 'Unidad ' + world)), el('button', { onclick: () => Screens.map() }, '✕')));
     const body = el('div', { class: 'gembody', html: GEMS[world] });
     body.querySelectorAll('i').forEach(i => { i.addEventListener('click', () => Voice.say(i.textContent)); });
     p.append(body, el('button', { class: 'big', onclick: () => Screens.map() }, '✓ Vale'));

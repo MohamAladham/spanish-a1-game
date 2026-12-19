@@ -507,3 +507,154 @@ button .sub { display: block; font-size: .62em; font-weight: 400; color: #5b6475
 .czone.no { fill: rgba(231,76,60,.35); }
 .escene.consulta { background: linear-gradient(#e3f1ea 0 60%, #cfd8dc 60%); }
 .escene.farmacia { background: linear-gradient(#f2fbf5 0 58%, #e8e2d6 58%); }
+/* World 6: Puesto (the market stall + paying), Telescopio, Cocina; Escena scenes mercado, cocina */
+.puesto, .telescopio, .cocina { justify-content: flex-start; padding-top: 4.6em; gap: .4em; }
+.pwrap, .kwrap { display: flex; flex-direction: column; gap: .35em; width: 94%; flex: 1; min-height: 0; align-items: center; background: rgba(255,248,234,.94); border-radius: .7em; padding: .4em; }
+.pboard { font-weight: 800; color: #fff; background: #2f5d50; border-radius: .4em; padding: .1em .8em; font-family: "Chalkboard SE","Comic Sans MS",cursive; }
+.pstall { display: flex; flex-wrap: wrap; justify-content: center; gap: .4em; width: 100%; }
+.pitem { display: flex; flex-direction: column; align-items: center; min-width: 5.4em; padding: .25em .4em; background: #fff; border: .14em solid #c9a074; border-radius: .6em; line-height: 1.05; }
+.pitem .ppic { font-size: 2em; }
+.pitem .plab { font-size: .8em; font-weight: 700; }
+.pitem .pprice { font-size: .78em; color: #fff; background: #2f5d50; border-radius: .3em; padding: 0 .3em; margin-top: .15em; font-family: "Chalkboard SE","Comic Sans MS",cursive; }
+.pitem.ok { background: #d5f5e3; outline: .18em solid var(--teal); }
+.pitem.no { opacity: .6; }
+.puesto.paying .pstall { opacity: .45; pointer-events: none; }
+.ppay { display: flex; flex-direction: column; align-items: center; gap: .3em; }
+.pcoins, .prow { display: flex; gap: .4em; align-items: center; flex-wrap: wrap; justify-content: center; }
+.pcoin { width: 3.2em; height: 3.2em; border-radius: 50%; font-weight: 800; font-size: .85em; border: .15em solid #8a6a1a; background: radial-gradient(circle at 35% 30%, #fff3b0, #e3b83a); color: #5a3a00; padding: 0; }
+.pcoin.c200, .pcoin.c100 { background: radial-gradient(circle at 35% 30%, #f4f4f4 0 35%, #e3b83a 36%); }
+.pcoin.c10, .pcoin.c20, .pcoin.c50 { width: 2.7em; height: 2.7em; }
+.pcoin.small { width: 2.2em; height: 2.2em; font-size: .6em; display: inline-flex; align-items: center; justify-content: center; }
+.ptray { min-width: 10em; min-height: 2.4em; display: flex; flex-wrap: wrap; gap: .15em; align-items: center; background: #fff; border: .14em dashed #c9a074; border-radius: .6em; padding: .15em .4em; }
+.psum { font-size: 1.2em; min-width: 4.2em; text-align: center; }
+.twrap { display: flex; flex-direction: column; gap: .3em; width: 96%; flex: 1; min-height: 0; }
+.tview { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 1em; border: .25em solid #1d2433; touch-action: none; cursor: crosshair;
+  background: linear-gradient(#cfe3f2 0 30%, #e8c39e 30% 62%, #b9b3a7 62%); }
+.tstreet { position: absolute; top: 0; left: 0; height: 100%; transition: transform .25s;
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 9%, rgba(120,70,40,.18) 9% 9.6%), linear-gradient(#cfe3f2 0 30%, #e8c39e 30% 62%, #b9b3a7 62%); }
+.tlens { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.tperson { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: flex-end; background: transparent; box-shadow: none; padding: 0; z-index: 2; }
+.tperson .eperson svg { height: 4.6em; }
+.tperson .tpic { font-size: 2.2em; }
+.tperson .tact { font-size: 1.5em; margin-left: -.2em; }
+.tperson.ok { outline: .18em solid var(--teal); border-radius: .5em; background: rgba(213,245,227,.6); }
+.tperson.no { opacity: .6; }
+.tdecor { position: absolute; transform: translate(-50%, -50%); pointer-events: none; z-index: 1; }
+.kpan { font-size: 3.4em; line-height: 1.1; min-height: 1.2em; padding: .05em .4em; background: radial-gradient(circle, #fff 0 55%, rgba(255,255,255,0) 70%); }
+.kpan.flip { animation: flip .7s; }
+@keyframes flip { 50% { transform: translateY(-.6em) rotateX(180deg); } }
+.kshelf { display: flex; flex-wrap: wrap; justify-content: center; gap: .35em; width: 100%; }
+.kthing { display: flex; flex-direction: column; align-items: center; min-width: 4.6em; padding: .2em .35em; background: #fff; border: .14em solid #c9a074; border-radius: .6em; line-height: 1.05; }
+.kthing .kpic { font-size: 1.7em; }
+.kthing .klab { font-size: .75em; font-weight: 700; }
+.kthing.on { background: #d5f5e3; outline: .18em solid var(--teal); }
+.escene.mercado { background: linear-gradient(#f6e7c8 0 20%, #c9e3d6 20% 62%, #d8c3a0 62%); }
+.escene.cocina { background: linear-gradient(#fdfefe 0 55%, #f0d9b5 55%); }
+/* World 7: Camarero (the bar plan), Comanda (the menu board + notepad), Plato (¿Qué lleva?); Escena scenes barplan, barra, tele, mesa */
+.camarero, .comanda, .plato { justify-content: flex-start; padding-top: 4.6em; gap: .4em; }
+.cawrap { display: flex; flex-direction: column; gap: .3em; width: 96%; flex: 1; min-height: 0; padding-bottom: .4em; }
+.cplan, .escene.barplan { position: relative; flex: 1; min-height: 0; border-radius: .7em; border: .25em solid #5a3a20; overflow: hidden;
+  background: linear-gradient(90deg, #6e4b33 0 21%, rgba(0,0,0,0) 21%), linear-gradient(#e9d8bd 0 80%, #c9d6c2 80%);
+  background-size: 100% 100%; }
+.cplan::after, .escene.barplan::after { content: ''; position: absolute; left: 0; right: 0; top: 80%; border-top: .18em dashed #8b6b4a; pointer-events: none; }
+.cspot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 44px; min-height: 44px;
+  padding: .15em .35em; background: rgba(255,255,255,.9); border: .14em solid #c9a074; border-radius: .6em; line-height: 1.05; z-index: 2; }
+.cspot .cpic { font-size: 1.35em; }
+.cspot .cwho { font-size: 1.2em; margin-top: -.15em; }
+.cspot .clab { font-size: .68em; font-weight: 800; }
+.cspot.talk { outline: .2em solid #f2c94c; box-shadow: 0 0 .8em #f2c94c; }
+.cspot.hint { animation: cpulse 1s infinite; }
+.cspot.ok { background: #d5f5e3; outline: .18em solid var(--teal); }
+.cspot.no { opacity: .6; }
+.c-barra, .c-cocina { background: #fff3dc; }
+.ctoken { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; padding: .1em .35em; z-index: 4;
+  background: #fffbe8; border: .16em solid #e67e22; border-radius: .6em; line-height: 1.05; touch-action: none; transition: left .35s, top .35s; }
+.ctoken .cpic { font-size: 1.5em; }
+.ctoken .clab { font-size: .66em; font-weight: 800; max-width: 7em; }
+.ctoken.on { outline: .22em solid var(--teal); transform: translate(-50%, -58%) scale(1.08); }
+.cjar { font-weight: 800; background: rgba(255,255,255,.85); border-radius: .5em; padding: .1em .5em; }
+@keyframes cpulse { 50% { box-shadow: 0 0 0 .35em rgba(22,163,160,.45); } }
+.mwrap2 { display: flex; gap: .4em; width: 96%; flex: 1; min-height: 0; padding-bottom: .4em; }
+.mboard { flex: 3; display: flex; flex-wrap: wrap; gap: .3em; align-content: flex-start; background: #2f5d50; border: .3em solid #8b5e3c; border-radius: .6em; padding: .3em; overflow-y: auto;
+  color: #f5f5f0; font-family: "Chalkboard SE","Comic Sans MS",cursive; }
+.mtitle { width: 100%; text-align: center; font-weight: 800; font-size: 1.05em; }
+.mcol { flex: 1 1 22%; min-width: 6.5em; display: flex; flex-direction: column; gap: .2em; }
+.mcol > b { text-align: center; font-size: .85em; color: #ffd34d; }
+.mdish { display: flex; align-items: center; gap: .25em; padding: .1em .3em; background: rgba(255,255,255,.12); color: #f5f5f0; border: .1em solid rgba(255,255,255,.35); border-radius: .4em; font-family: inherit; text-align: left; min-height: 36px; }
+.mdish .mpic { font-size: 1.15em; }
+.mdish .mlab { font-size: .74em; font-weight: 700; }
+.mdish.on { background: #d5f5e3; color: #1d2433; }
+.mside { flex: 1.4; display: flex; flex-direction: column; gap: .3em; min-width: 8em; }
+.mpad { flex: 1; background: #fffdf2; border: .14em solid #c9a074; border-radius: .4em; padding: .3em .4em; font-size: .78em; overflow-y: auto;
+  background-image: repeating-linear-gradient(#fffdf2 0 1.35em, #d6e4f0 1.35em 1.42em); font-family: "Chalkboard SE","Comic Sans MS",cursive; }
+.mphead { font-weight: 800; color: #c0392b; }
+.mpline { line-height: 1.4; }
+.lname { font-weight: 800; font-size: 1.05em; }
+.lplate { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em; min-height: 3.4em; min-width: 9em; padding: .2em .8em;
+  background: radial-gradient(ellipse, #fff 0 58%, #e8e8e8 60% 68%, rgba(255,255,255,0) 70%); }
+.lplate .ldish { font-size: 2em; margin-right: .2em; }
+.lplate .lon { font-size: 1.5em; padding: 0 .1em; background: transparent; box-shadow: none; min-width: 40px; min-height: 40px; }
+.escene.barra { background: linear-gradient(#5b3d2b 0 45%, #8b5e3c 45% 52%, #e9d8bd 52%); }
+.escene.tele { background: radial-gradient(ellipse at 50% 45%, #3b6fd1 0 55%, #1d2b55 75%); border: .45em solid #1d2433; }
+.escene.mesa { background: repeating-linear-gradient(45deg, #fdfefe 0 1.2em, #f5b7b1 1.2em 2.4em); }
+@media (orientation: portrait) and (max-width: 700px) { .mwrap2 { flex-direction: column; } }
+/* World 8: Tiempo (the weather map of Spain), Carrera (the race); Escena scenes espana (set in kits8.js), falla, tren, tienda, fallas, turia, valencia; the Valencia inset on the postcard map */
+.tiempo, .carrera { justify-content: flex-start; padding-top: 4.6em; gap: .4em; }
+.tiwrap { display: flex; gap: .5em; width: 96%; flex: 1; min-height: 0; padding-bottom: .4em; align-items: stretch; }
+.timap { position: relative; flex: 2.2; min-height: 0; border-radius: .7em; border: .2em solid #5a3a20; overflow: hidden; }
+.timap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tireg { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; min-width: 44px; min-height: 40px; padding: .1em .35em;
+  background: rgba(255,255,255,.55); border: .14em dashed #5a3a20; border-radius: .6em; line-height: 1.05; z-index: 2; }
+.tireg:active { transform: translate(-50%, -46%); }
+.tireg .tipics { font-size: 1.35em; min-height: 1em; }
+.tireg .tilab { font-size: .66em; font-weight: 800; color: #3b2a20; }
+.tireg.on { background: #fff3c4; border-style: solid; }
+.tireg.ask { outline: .22em solid #f2c94c; box-shadow: 0 0 .8em #f2c94c; background: rgba(255,255,255,.85); }
+.tireg.ok { background: rgba(213,245,227,.92); border-style: solid; border-color: var(--teal); }
+.tireg.hint { animation: cpulse 1s infinite; }
+.tiside { flex: 1; display: flex; flex-direction: column; gap: .3em; min-width: 7.5em; background: rgba(255,248,234,.94); border-radius: .7em; padding: .35em; overflow-y: auto; }
+.tishelf .kthing { min-width: 4.2em; touch-action: none; }
+.crwrap { display: flex; flex-direction: column; gap: .3em; width: 94%; flex: 1; min-height: 0; align-items: center; background: rgba(255,248,234,.92); border-radius: .7em; padding: .4em; }
+.crtitle { font-weight: 800; font-size: 1.05em; }
+.crtrack { width: 100%; display: flex; flex-direction: column; gap: .2em; background: #d98b5f; border-radius: .5em; padding: .25em; }
+.crlane { position: relative; height: 2.7em; border-bottom: .12em dashed rgba(255,255,255,.8); }
+.crlane:last-child { border-bottom: 0; }
+.crrun { position: absolute; left: 1%; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: .25em; padding: .1em .45em; min-height: 40px;
+  background: #fffbe8; border: .14em solid #8b5e3c; border-radius: .6em; transition-property: left; transition-timing-function: ease-in; z-index: 2; }
+.crrun:active { transform: translateY(-46%); }
+.crrun .crface { font-size: 1.5em; } .crrun .crname { font-size: .75em; font-weight: 800; }
+.crrun.on { background: #d5f5e3; outline: .18em solid var(--teal); }
+.crrun.go { left: 80%; }
+.crflag { position: absolute; right: 1%; top: 50%; transform: translateY(-50%); font-size: 1.3em; }
+.crpod { display: flex; align-items: flex-end; justify-content: center; gap: .4em; }
+.crstep { display: flex; flex-direction: column; align-items: center; min-width: 4.2em; background: #fdfefe; border: .14em solid #c9a074; border-radius: .5em .5em 0 0; padding: .1em .4em; }
+.crstep.s0 { min-height: 4.2em; background: #fdebd0; } .crstep.s1 { min-height: 3.4em; } .crstep.s2 { min-height: 2.8em; } .crstep.s3 { min-height: 2.4em; }
+.crstep .crwho { font-size: 1.4em; } .crstep.on { border-color: var(--teal); }
+.escene.falla { background: linear-gradient(#cfe3f2 0 70%, #d6c7a6 70%); }
+.escene.falla::before { content: ''; position: absolute; left: 22%; right: 22%; bottom: 30%; top: 6%; background: #b9967c; clip-path: polygon(50% 0, 100% 100%, 0 100%); opacity: .55; }
+.escene.tren { background: linear-gradient(#f2f4f7 0 20%, #8fd0f5 20% 46%, #d4b26a 46% 56%, #7d3c98 56% 72%, #ccd1d1 72%); }
+.escene.tienda { background: linear-gradient(#fbeee6 0 62%, #e3c9b8 62%); }
+.escene.fallas { background: linear-gradient(#0f1a3a, #5a2a3a 70%, #3b2a3a 70%); }
+.escene.turia { background: linear-gradient(#cfe3f2 0 36%, #86c06c 36% 74%, #d98b5f 74%); }
+.escene.valencia { background: linear-gradient(#cfe3f2 0 16%, #f0d9a8 16% 72%, #d6c7a6 72%); }
+.vgo { position: absolute; right: 1.5%; bottom: 3%; z-index: 3; white-space: nowrap; font-weight: 800; font-size: .8em; padding: .2em .6em; min-height: 36px;
+  background: #fff3c4; border: .14em solid #c0392b; border-radius: .6em; }
+.vinset { position: absolute; right: 2%; top: 4%; width: 46%; height: 64%; z-index: 4; border: .2em solid #c0392b; border-radius: .6em; overflow: hidden; background: #f6ecd2; display: none; }
+.vinset.on { display: block; }
+.vinset svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vinset .vclose { position: absolute; right: .2em; top: .2em; z-index: 5; min-height: 32px; padding: 0 .4em; }
+@media (orientation: portrait) and (max-width: 700px) { .tiwrap { flex-direction: column; } .tiside { flex: 0 0 auto; } .tishelf { flex-wrap: wrap; } }
+
+/* ---------- World 9 · La Gran Gymkhana: furniture shapes for Amuebla (kitchen + bedroom show rooms) and Escena scenes ---------- */
+.sh-fridge { width: 2.4em; height: 5.6em; background: linear-gradient(#ecf0f1 0 38%, #95a5a6 38% 40%, #ecf0f1 40%); border: .16em solid #95a5a6; border-radius: .35em; }
+.sh-stove { width: 3.2em; height: 3em; background: radial-gradient(circle at 30% 18%, #333 0 .28em, transparent .3em), radial-gradient(circle at 70% 18%, #333 0 .28em, transparent .3em), linear-gradient(#bdc3c7 0 34%, #2c3e50 34% 38%, #7f8c8d 38%); border: .16em solid #566573; border-radius: .25em; }
+.sh-washer { width: 2.8em; height: 3em; background: radial-gradient(circle at 50% 60%, #85c1e9 0 .75em, #566573 .78em .9em, transparent .92em), #ecf0f1; border: .16em solid #95a5a6; border-radius: .3em; }
+.sh-micro { width: 2.4em; height: 1.4em; background: linear-gradient(90deg, #2c3e50 0 68%, #bdc3c7 68%); border: .14em solid #566573; border-radius: .2em; }
+.sh-dresser { width: 3.6em; height: 2.6em; background: repeating-linear-gradient(#a0522d 0 .75em, #6e3a1f .75em .82em); border: .18em solid #6e3a1f; border-radius: .2em; }
+.tray .sh-fridge { width: 1em; height: 2.2em; } .tray .sh-stove { width: 1.6em; height: 1.4em; } .tray .sh-washer { width: 1.4em; height: 1.5em; }
+.tray .sh-micro { width: 1.6em; height: .95em; } .tray .sh-dresser { width: 1.8em; height: 1.3em; }
+.escene.patio { background: linear-gradient(#cfe3f2 0 18%, #c0704a 18% 70%, #d5c4a1 70%); }
+.escene.plazalav { background: linear-gradient(#cfe3f2 0 14%, #e8c39e 14% 68%, #cbbfa8 68%); }
+.escene.cine { background: linear-gradient(#2b1a1f 0 10%, #eef2f7 10% 42%, #2b1a1f 42% 50%, #7b241c 50%); }
+.escene.contenedores { background: linear-gradient(#cfe3f2 0 40%, #cbbfa8 40%); }
+.escene.trastero { background: radial-gradient(ellipse at 50% 70%, #c9a074 0 22%, transparent 23%), linear-gradient(#5d4a3a 0 70%, #7a6250 70%); }

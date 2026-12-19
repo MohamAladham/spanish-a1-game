@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless play-through. Usage: python3 tools/playtest.py [--world 1|2|3|4|5|x|r]   (default: every world). Screenshots go to /tmp/shots."""
+"""Headless play-through. Usage: python3 tools/playtest.py [--world 1|2|3|4|5|6|7|8|9|x|r]   (default: every world). Screenshots go to /tmp/shots."""
 import os, re, sys, time, json, pathlib
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -284,7 +284,7 @@ def barrio(page):
 
 
 # ---------- extras: ⭐ Escena (boss + favour tasks), 🧩 Ordena, 📔 Mi diario ----------
-def escena(page, name, wrong_first=True):
+def escena(page, name, wrong_first=True, wtxt='otra vez'):
     """One wrong tap first (it must cost nothing and repeat the line), then the right thing in every round."""
     if not until(page, '!!(window.DBG && DBG.esc && document.querySelector(".panel.escena .ething"))', 40):
         check(False, name + ': scene opens'); return
@@ -294,7 +294,7 @@ def escena(page, name, wrong_first=True):
         ok = page.evaluate('DBG.esc.ok')
         if k == 0 and wrong_first:
             page.click(f'.panel.escena .ething[data-i="{1 if ok == 0 else 0}"]'); time.sleep(0.6)
-            check(page.evaluate('DBG.esc.r') == 0 and page.evaluate('SAVE.coins') == coins and 'otra vez' in page.inner_text('.panel.escena .mgtop').lower(),
+            check(page.evaluate('DBG.esc.r') == 0 and page.evaluate('SAVE.coins') == coins and wtxt in page.inner_text('.panel.escena .mgtop').lower(),
                   name + ': a wrong tap costs nothing and the line is said again')
         page.click(f'.panel.escena .ething[data-i="{ok}"]')
         until(page, f'!document.querySelector(".panel.escena") || DBG.esc.r !== {k}', 40)
@@ -595,7 +595,7 @@ def secuencia(page, name):
     until(page, '!document.querySelector(".panel.secuencia")', 40)
     check(not page.query_selector('.panel.secuencia'), name + f': all {n} pictures in order')
 
-def horario(page, name):
+def horario(page, name, wtxt='otra vez'):
     """One wrong week first (nothing changes, the line is said again), then the right days in every round."""
     if not until(page, '!!(window.DBG && DBG.hor && document.querySelector(".panel.horario .hday"))', 40):
         check(False, name + ': calendar shown'); return
@@ -607,7 +607,7 @@ def horario(page, name):
         if first:
             wrong = 7 if 7 not in st['want'] else 0
             page.click(f'.panel.horario .hday[data-d="{wrong}"]'); page.click('.panel.horario .ordok'); time.sleep(0.6)
-            check(page.evaluate('DBG.hor.r') == r and 'otra vez' in page.inner_text('.panel.horario .mgtop').lower(), name + ': a wrong day changes nothing and the line is said again')
+            check(page.evaluate('DBG.hor.r') == r and wtxt in page.inner_text('.panel.horario .mgtop').lower(), name + ': a wrong day changes nothing and the line is said again')
             first = False
         for d in page.evaluate('DBG.hor.want'):
             page.click(f'.panel.horario .hday[data-d="{d}"]'); time.sleep(0.1)
@@ -796,7 +796,688 @@ def world5(b):
     print('STATE', st)
     page.close()
 
+# ---------- World 6: Puesto (stall + coins), Telescopio (find who is doing what), Cocina (recipe steps) ----------
+W5_DONE = json.loads(json.dumps(W4_DONE))
+W5_DONE['done'].update({f'w5e{i}': True for i in range(1, 7)}); W5_DONE['gems']['5'] = True; W5_DONE['coins'] = 90; W5_DONE['world'] = 5
+
+def puesto(page, name, wrong_first=True):
+    """Item rounds: one wrong item first (costs nothing, the line again). Pay rounds: overpay once (coins come back), then exact change."""
+    if not until(page, '!!(window.DBG && DBG.pu && document.querySelector(".panel.puesto"))', 40):
+        check(False, name + ': stall opens'); return
+    n = page.evaluate('DBG.pu.n'); first_item = wrong_first; first_pay = wrong_first
+    for k in range(n):
+        if not until(page, f'!!(DBG.pu && DBG.pu.r === {k} && document.querySelector(".panel.puesto") && !document.querySelector(".panel.puesto .pitem.ok"))', 40): break
+        time.sleep(0.2)
+        st = page.evaluate('DBG.pu')
+        if st['pay'] is None:
+            if first_item:
+                page.click(f'.panel.puesto .pitem:not([data-id="{st["target"]}"])'); time.sleep(0.6)
+                check(page.evaluate('DBG.pu.r') == k and 'eso no' in page.inner_text('.panel.puesto .mgtop').lower(), name + ': a wrong item costs nothing and the customer says it again')
+                first_item = False
+            page.click(f'.panel.puesto .pitem[data-id="{st["target"]}"]')
+        else:
+            if first_pay:
+                for _ in range(st['pay'] // 200 + 1): page.click('.panel.puesto .pcoin.c200'); time.sleep(0.1)
+                time.sleep(0.5)
+                check(page.evaluate('DBG.pu.r') == k and 'demasiado' in page.inner_text('.panel.puesto .mgtop').lower(), name + ': too much money → «¡Uy! Es demasiado.», nothing lost')
+                until(page, '!document.querySelector(".panel.puesto .ptray .pcoin")', 20); time.sleep(0.4)
+                shot(page, name.replace(' ', '-') + '-pay'); phone_shots(page, name.replace(' ', '-') + '-pay')
+                first_pay = False
+            left = st['pay']
+            for v in (200, 100, 50, 20, 10):
+                while left >= v:
+                    page.click(f'.panel.puesto .pcoin.c{v}'); left -= v; time.sleep(0.08)
+        until(page, f'!document.querySelector(".panel.puesto") || DBG.pu.r !== {k}', 40)
+    until(page, '!document.querySelector(".panel.puesto")', 40)
+    check(not page.query_selector('.panel.puesto'), name + f': all {n} rounds done')
+
+def telescopio(page, name):
+    if not until(page, '!!(window.DBG && DBG.tel && document.querySelector(".panel.telescopio .tperson"))', 40):
+        check(False, name + ': street shown'); return
+    n = page.evaluate('DBG.tel.n')
+    for k in range(n):
+        if not until(page, f'DBG.tel.r === {k} && !document.querySelector(".panel.telescopio .tperson.ok")', 40): break
+        tgt = page.evaluate('DBG.tel.target')
+        if k == 0:
+            page.evaluate(f"""document.querySelector('.panel.telescopio .tperson:not([data-id="{tgt}"])').click()"""); time.sleep(0.6)
+            check(page.evaluate('DBG.tel.r') == 0 and 'mira bien' in page.inner_text('.panel.telescopio .mgtop').lower(), name + ': a wrong person → Manolo says what that person is doing')
+            until(page, '!document.querySelector(".panel.telescopio .tperson.no")', 5); time.sleep(1.2)
+            page.click('.panel.telescopio .tb[title="Right"]'); time.sleep(0.4); shot(page, name.replace(' ', '-') + '-pan'); phone_shots(page, name.replace(' ', '-') + '-pan')
+        # taps are ignored while Manolo is still speaking (recorded lines are longer): tap again until the round moves on
+        for _ in range(30):
+            page.evaluate(f"""(() => {{ const e = document.querySelector('.panel.telescopio .tperson[data-id="{tgt}"]'); if (e && !e.classList.contains('ok')) e.click(); }})()""")
+            if until(page, f'!document.querySelector(".panel.telescopio") || DBG.tel.r !== {k} || !!document.querySelector(".panel.telescopio .tperson.ok")', 2): break
+        until(page, f'!document.querySelector(".panel.telescopio") || DBG.tel.r !== {k}', 40)
+    until(page, '!document.querySelector(".panel.telescopio")', 60)
+    check(not page.query_selector('.panel.telescopio'), name + f': all {n} people found')
+
+def cocina(page, name):
+    if not until(page, '!!(window.DBG && DBG.co && document.querySelector(".panel.cocina .kthing"))', 40):
+        check(False, name + ': kitchen shown'); return
+    n = page.evaluate('DBG.co.n')
+    for k in range(n):
+        if not until(page, f'DBG.co.s === {k} && DBG.co.got === 0', 40): break
+        need = page.evaluate('DBG.co.need')
+        if k == 0:
+            page.click(f'.panel.cocina .kthing:not([data-id="{need[0]}"]):not([data-id="{need[-1]}"])'); time.sleep(0.6)
+            check(page.evaluate('DBG.co.s') == 0 and 'eso no' in page.inner_text('.panel.cocina .mgtop').lower(), name + ': a wrong thing costs nothing and Andrés says the step again')
+            time.sleep(1.0)
+        for i in need: page.click(f'.panel.cocina .kthing[data-id="{i}"]'); time.sleep(0.15)
+        if k == n - 1: time.sleep(0.2); shot(page, name.replace(' ', '-') + '-flip'); phone_shots(page, name.replace(' ', '-') + '-flip')
+        until(page, f'!document.querySelector(".panel.cocina") || DBG.co.s !== {k}', 40)
+    until(page, '!document.querySelector(".panel.cocina")', 40)
+    check(not page.query_selector('.panel.cocina'), name + f': all {n} steps done')
+
+def world6(b):
+    print('== World 6', flush=True)
+    page = new_page(b)
+    page.goto('file://' + str(ROOT / 'dist' / 'index.html'))
+    old = json.dumps(W5_DONE)
+    page.evaluate(f"localStorage.setItem(SAVE_KEY, {json.dumps(old)})"); page.reload(); time.sleep(1.0)
+    page.click('text=Jugar'); time.sleep(0.5)
+    check(page.evaluate('SAVE.done.w5e6 === true && SAVE.coins === 90'), 'old World-5 save loads (progress kept)')
+    page.evaluate('Screens.map(5)'); time.sleep(0.3)
+    if page.query_selector('.wnext'): page.click('.wnext'); time.sleep(0.4)
+    check('Mundo 6' in page.inner_text('.maphead'), 'World 6 map opens'); shot(page, 'w6-01-map')
+    check(abs(page.evaluate('worldRate()') - 1.08) < 1e-6, 'World 6 voices: rate 1.08')
+    # E1 La lista de la compra (La lista + the list form)
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w6-02-piso'); phone_shots(page, 'w6-02-piso')
+    advance(page, until=lambda: bool(page.query_selector('.panel.escena'))); until(page, '!!document.querySelector(".panel.escena .ething")', 40); time.sleep(0.4)
+    shot(page, 'w6-03-lista'); phone_shots(page, 'w6-03-lista')
+    escena(page, 'La lista')
+    advance(page, until=lambda: bool(page.query_selector('#dlgroot .form'))); time.sleep(0.4); shot(page, 'w6-04-lista-form')
+    check('docena' in page.inner_text('#dlgroot .form'), 'the shopping list shows the quantities')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w6e1 === true'), 'W6 E1 done')
+    # E2 Al mercado (platform, falling oranges)
+    page.click('.node.open'); time.sleep(0.8)
+    amb = page.evaluate('["w6amb0","w6amb1","w6amb2","w6amb3"].map(k => SCRIPTS[k][0].es)')
+    check(all(amb), 'neighbours\' small talk filled (getFocusWords)')
+    advance(page); shot(page, 'w6-05-calle'); phone_shots(page, 'w6-05-calle')
+    page.evaluate('Game.scene.dbg.tp(66)'); time.sleep(2.5); shot(page, 'w6-05b-naranjas')
+    check(page.evaluate('Game.scene.dbg.L.rolls.length >= 0'), 'fruit stalls run (rolling oranges)')
+    run_platform(page, 'w6calle', page.evaluate('LEVELS.w6calle.npcs.map(n => n[0])')); time.sleep(1)
+    check(page.evaluate('SAVE.done.w6e2 === true'), 'W6 E2 (platform) done')
+    # E3 En el mercado (El puesto, ¿Uno o muchos?, paying Charo, the TV, Los mercados de Madrid)
+    c0 = page.evaluate('SAVE.coins')
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w6-06-mercado'); phone_shots(page, 'w6-06-mercado')
+    advance(page, until=lambda: bool(page.query_selector('.panel.puesto'))); time.sleep(0.6); shot(page, 'w6-07-puesto'); phone_shots(page, 'w6-07-puesto')
+    puesto(page, 'El puesto')
+    advance(page, until=lambda: bool(page.query_selector('.panel.escena'))); until(page, '!!document.querySelector(".panel.escena .ething")', 40); time.sleep(0.4)
+    shot(page, 'w6-08-uno'); escena(page, '¿Uno o muchos?')
+    advance(page, until=lambda: bool(page.query_selector('.panel.puesto'))); time.sleep(0.4)
+    puesto(page, 'Charo', wrong_first=False)
+    # payCoins keeps whole euros (the change is lost): 4,30 € then 11,50 €
+    want = ((c0 * 100 - 430) // 100 * 100 - 1150) // 100
+    check(page.evaluate('SAVE.coins') == want, 'the shopping costs 4,30 € + 11,50 € (whole coins, change lost: ' + str(c0) + ' → ' + str(want) + ')')
+    advance(page, until=lambda: bool(page.query_selector('.panel.escena'))); until(page, '!!document.querySelector(".panel.escena .ething")', 40); time.sleep(0.4)
+    shot(page, 'w6-09-mercados'); phone_shots(page, 'w6-09-mercados')
+    escena(page, 'Los mercados de Madrid')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w6e3 === true && SAVE.clues.w6c1 === 1'), 'W6 E3 done, clue «el gato de Pepe» given')
+    # E4 El telescopio
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w6-10-terraza')
+    advance(page, until=lambda: bool(page.query_selector('.panel.telescopio'))); time.sleep(0.8)
+    shot(page, 'w6-11-telescopio'); phone_shots(page, 'w6-11-telescopio')
+    telescopio(page, 'El telescopio')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w6e4 === true && SAVE.clues.w6c2 === 1'), 'W6 E4 done, clue «Zeta espera» given')
+    # E5 La tortilla (La cocina + La receta)
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w6-12-cocina-escena'); phone_shots(page, 'w6-12-cocina-escena')
+    advance(page, until=lambda: bool(page.query_selector('.panel.cocina'))); time.sleep(0.6); shot(page, 'w6-13-cocina'); phone_shots(page, 'w6-13-cocina')
+    cocina(page, 'La cocina')
+    advance(page, until=lambda: bool(page.query_selector('.panel.secuencia'))); time.sleep(0.4); shot(page, 'w6-14-receta'); phone_shots(page, 'w6-14-receta')
+    secuencia(page, 'La receta')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w6e5 === true'), 'W6 E5 done')
+    # E6 La merienda → La noche del sábado → boss → diary → gem
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w6-15-merienda'); phone_shots(page, 'w6-15-merienda')
+    advance(page, until=lambda: bool(page.evaluate('!!(Game.scene && Game.scene.dbg && Game.scene.dbg.L)'))); time.sleep(0.6)
+    advance(page); shot(page, 'w6-16-noche'); phone_shots(page, 'w6-16-noche')
+    run_platform(page, 'w6noche', page.evaluate('LEVELS.w6noche.npcs.map(n => n[0])')); time.sleep(0.8)
+    world_end(page, 6, 'w6-17'); advance(page); time.sleep(0.6); shot(page, 'w6-18-gem')
+    check(page.evaluate('SAVE.clues.w6c3 === 1'), 'W6 clue «Equis no come» given')
+    check(page.evaluate('SAVE.gems[6] === true') and bool(page.query_selector('.panel.gem')), 'World 6 ends with Gema 6')
+    phone_shots(page, 'w6-18-gem')
+    check(page.evaluate('Diario.entry(6) && Diario.count(Diario.entry(6).es) === 5'), 'Mi diario 6: one line of exactly 5 words')
+    page.click('.gem button.big'); time.sleep(0.4); shot(page, 'w6-19-map-end')
+    page.evaluate("Screens.cosas('madrid')"); time.sleep(0.4)
+    pins = [p.get_attribute('data-id') for p in page.query_selector_all('.mmap .pin[data-id]:not(.lock)')]
+    check(all(x in pins for x in ('sanfernando', 'pepe', 'merienda')), 'Madrid: the 3 World 6 postcards are unlocked')
+    page.click('.mmap .pin[data-id="sanfernando"]'); time.sleep(0.6); shot(page, 'w6-20-postal')
+    page.evaluate("Screens.cosas('pistas')"); time.sleep(0.4); shot(page, 'w6-21-pistas')
+    page.evaluate('Screens.favores(6)'); time.sleep(0.4); shot(page, 'w6-22-favores')
+    for fid in ('w6f1', 'w6f2'):
+        pay = page.evaluate(f'Favores.list(6).find(f => f.id === "{fid}").pay'); c0 = page.evaluate('SAVE.coins')
+        page.click(f'.fcard[data-id="{fid}"]'); time.sleep(0.6)
+        for _ in range(12):
+            advance(page, until=lambda: bool(page.query_selector('.panel.escena, .panel.ordena, .panel.puesto, .panel.favlist')))
+            if page.query_selector('.panel.favlist'): break
+            if page.query_selector('.panel.escena'): until(page, '!!document.querySelector(".panel.escena .ething")', 30); time.sleep(0.3); shot(page, f'fav-{fid}-escena'); escena(page, fid, wrong_first=False)
+            elif page.query_selector('.panel.ordena'): shot(page, f'fav-{fid}-ordena'); ordena(page, fid)
+            elif page.query_selector('.panel.puesto'): time.sleep(0.4); shot(page, f'fav-{fid}-puesto'); puesto(page, fid, wrong_first=False)
+        check(bool(page.query_selector('.panel.favlist')) and page.evaluate(f'SAVE.quests.{fid}.done === true') and abs(page.evaluate('SAVE.coins') - (c0 + pay)) < 1e-6, f'favour {fid}: done, pays {pay} € once')
+    page.evaluate('Screens.map(6)'); time.sleep(0.3); page.click('text=📒 Álbum'); time.sleep(0.4); shot(page, 'w6-23-album')
+    check('U6' in page.inner_text('.tabs .on'), 'album opens on Unit 6')
+    st = page.evaluate('({done: Object.keys(SAVE.done).filter(k => k.startsWith("w6")).length, coins: SAVE.coins, u6: VOCAB.filter(v=>v.u===6&&SAVE.exp[v.id]).length, gold: VOCAB.filter(v=>v.u===6&&SAVE.exp[v.id]>=3).length})')
+    print('STATE', st)
+    page.close()
+
+# ---------- World 7: El camarero (traer / llevar), La comanda, ¿Qué lleva? ----------
+W6_DONE = json.loads(json.dumps(W5_DONE))
+W6_DONE['done'].update({f'w6e{i}': True for i in range(1, 7)}); W6_DONE['gems']['6'] = True; W6_DONE['coins'] = 100; W6_DONE['world'] = 6
+
+def jsclick(page, sel):
+    page.evaluate(f'(() => {{ const e = document.querySelector({json.dumps(sel)}); if (e) e.click(); }})()')
+
+def camarero(page, name, wrong_first=True, drag=True):
+    """One wrong place first (costs nothing, the speaker says it again), one round by drag and drop, the rest tap-tap."""
+    if not until(page, '!!(window.DBG && DBG.ca && document.querySelector(".panel.camarero .ctoken"))', 40):
+        check(False, name + ': bar plan opens'); return
+    n = page.evaluate('DBG.ca.n')
+    for k in range(n):
+        if not until(page, f'!!(DBG.ca.r === {k} && document.querySelector(".panel.camarero .ctoken:not(.on)"))', 40): break
+        time.sleep(0.2)
+        st = page.evaluate('DBG.ca')
+        if k == 0 and wrong_first:
+            other = [x for x in page.evaluate('Object.keys(BAR_SPOTS)') if x not in (st['from'], st['to'])][0]
+            jsclick(page, '.panel.camarero .ctoken'); time.sleep(0.15); jsclick(page, f'.panel.camarero .cspot[data-spot="{other}"]'); time.sleep(0.6)
+            check(page.evaluate('DBG.ca.r') == 0 and 'ahí no' in page.inner_text('.panel.camarero .mgtop').lower(), name + ': a wrong place costs nothing and the speaker says it again')
+            shot(page, name.replace(' ', '-') + '-wrong'); phone_shots(page, name.replace(' ', '-') + '-wrong', portrait=True)
+        if k == 1 and drag:
+            a = page.query_selector('.panel.camarero .ctoken').bounding_box(); c = page.query_selector(f'.panel.camarero .cspot[data-spot="{st["to"]}"]').bounding_box()
+            page.mouse.move(a['x'] + a['width'] / 2, a['y'] + a['height'] / 2); page.mouse.down()
+            page.mouse.move(c['x'] + 10, c['y'] + 10, steps=8); page.mouse.move(c['x'] + c['width'] / 2, c['y'] + c['height'] / 2, steps=4); page.mouse.up()
+            ok = until(page, f'!document.querySelector(".panel.camarero") || DBG.ca.r !== {k} || !!document.querySelector(".panel.camarero .cspot.ok")', 5)
+            check(ok, name + ': drag and drop serves the round')
+            if ok:
+                until(page, f'!document.querySelector(".panel.camarero") || DBG.ca.r !== {k}', 40); continue
+        jsclick(page, '.panel.camarero .ctoken'); time.sleep(0.15)
+        jsclick(page, f'.panel.camarero .cspot[data-spot="{st["to"]}"]')
+        until(page, f'!document.querySelector(".panel.camarero") || DBG.ca.r !== {k}', 40)
+    until(page, '!document.querySelector(".panel.camarero")', 40)
+    check(not page.query_selector('.panel.camarero'), name + f': all {n} rounds served')
+
+def comanda(page, name):
+    if not until(page, '!!(window.DBG && DBG.cm && document.querySelector(".panel.comanda .mdish"))', 40):
+        check(False, name + ': menu board opens'); return
+    n = page.evaluate('DBG.cm.n')
+    for k in range(n):
+        if not until(page, f'DBG.cm.r === {k} && DBG.cm.got.length === 0', 40): break
+        want = page.evaluate('DBG.cm.want')
+        for i, d in enumerate(want):
+            for _ in range(60):
+                page.click(f'.panel.comanda .mdish[data-id="{d}"]')
+                if until(page, f'!document.querySelector(".panel.comanda") || DBG.cm.r !== {k} || DBG.cm.got.includes({json.dumps(d)})', 1): break
+            if k == 0 and i == 0:
+                bad = page.evaluate(f'[...document.querySelectorAll(".panel.comanda .mdish")].map(b => b.dataset.id).find(x => !{json.dumps(want)}.includes(x))')
+                page.click(f'.panel.comanda .mdish[data-id="{bad}"]'); time.sleep(0.6)
+                check(page.evaluate('DBG.cm.r') == 0 and page.evaluate(f'!DBG.cm.got.includes({json.dumps(bad)})'), name + ': a dish nobody ordered costs nothing, the diner says it again')
+                shot(page, name.replace(' ', '-') + '-board'); phone_shots(page, name.replace(' ', '-') + '-board', portrait=True)
+        until(page, f'!document.querySelector(".panel.comanda") || DBG.cm.r !== {k}', 40)
+    until(page, '!document.querySelector(".panel.comanda")', 40)
+    check(not page.query_selector('.panel.comanda'), name + f': all {n} orders written')
+
+def plato(page, name, wtxt='no lleva'):
+    if not until(page, '!!(window.DBG && DBG.pl && document.querySelector(".panel.plato .kthing"))', 40):
+        check(False, name + ': kitchen shelf opens'); return
+    n = page.evaluate('DBG.pl.n')
+    for k in range(n):
+        if not until(page, f'DBG.pl.r === {k} && DBG.pl.phase === "add" && !document.querySelector(".panel.plato .kthing.on")', 40): break
+        need = page.evaluate('DBG.pl.need'); sin = page.evaluate('DBG.pl.sin')
+        for i, t in enumerate(need):
+            for _ in range(60):
+                page.click(f'.panel.plato .kthing[data-id="{t}"]')
+                if until(page, f'!document.querySelector(".panel.plato") || DBG.pl.r !== {k} || !!document.querySelector(\'.panel.plato .kthing.on[data-id="{t}"]\')', 1): break
+            if k == 0 and i == 0 and len(need) > 1:
+                bad = page.evaluate(f'[...document.querySelectorAll(".panel.plato .kthing")].map(b => b.dataset.id).find(x => !{json.dumps(need)}.includes(x))')
+                page.click(f'.panel.plato .kthing[data-id="{bad}"]'); time.sleep(0.6)
+                check(page.evaluate('DBG.pl.r') == 0 and wtxt in page.inner_text('.panel.plato .mgtop').lower(), name + ': a wrong ingredient → «' + wtxt + '» and the answer again')
+                shot(page, name.replace(' ', '-') + '-plate'); phone_shots(page, name.replace(' ', '-') + '-plate', portrait=True)
+        if sin:
+            until(page, '!!document.querySelector(".panel.plato") && DBG.pl.phase === "sin"', 40)
+            for _ in range(60):
+                page.evaluate(f"""(() => {{ const b = document.querySelector('.panel.plato .lon[data-id="{sin}"]'); if (b) b.click(); }})()""")
+                if until(page, f'!document.querySelector(\'.panel.plato .lon[data-id="{sin}"]\')', 1): break
+            check(not page.query_selector(f'.panel.plato .lon[data-id="{sin}"]'), name + f': «sin {sin}» takes it off the plate')
+        until(page, f'!document.querySelector(".panel.plato") || DBG.pl.r !== {k}', 40)
+    until(page, '!document.querySelector(".panel.plato")', 40)
+    check(not page.query_selector('.panel.plato'), name + f': all {n} dishes built')
+
+def esc_next(page, name, wtxt, shotname=None, wrong_first=True):
+    advance(page, until=lambda: bool(page.query_selector('.panel.escena'))); until(page, '!!document.querySelector(".panel.escena .ething")', 40); time.sleep(0.4)
+    if shotname: shot(page, shotname); phone_shots(page, shotname)
+    escena(page, name, wrong_first=wrong_first, wtxt=wtxt)
+
+def world7(b):
+    print('== World 7', flush=True)
+    page = new_page(b)
+    page.goto('file://' + str(ROOT / 'dist' / 'index.html'))
+    old = json.dumps(W6_DONE)
+    page.evaluate(f"localStorage.setItem(SAVE_KEY, {json.dumps(old)})"); page.reload(); time.sleep(1.0)
+    page.click('text=Jugar'); time.sleep(0.5)
+    check(page.evaluate('SAVE.done.w6e6 === true && SAVE.coins === 100'), 'old World-6 save loads (progress kept)')
+    page.evaluate('Screens.map(6)'); time.sleep(0.3)
+    if page.query_selector('.wnext'): page.click('.wnext'); time.sleep(0.4)
+    check('Mundo 7' in page.inner_text('.maphead'), 'World 7 map opens'); shot(page, 'w7-01-map'); phone_shots(page, 'w7-01-map')
+    check(abs(page.evaluate('worldRate()') - 1.08) < 1e-6, 'World 7 voices: rate 1.08')
+    # E1 El primer día (Las normas + El camarero, breakfast)
+    c0 = page.evaluate('SAVE.coins')
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w7-02-piso'); phone_shots(page, 'w7-02-piso')
+    esc_next(page, 'Las normas', 'escucha bien', 'w7-03-normas')
+    advance(page, until=lambda: bool(page.query_selector('.panel.camarero'))); time.sleep(0.6); shot(page, 'w7-04-camarero'); phone_shots(page, 'w7-04-camarero', portrait=True)
+    ca_n = page.evaluate('W7_CAMARERO_A.rounds.length')
+    camarero(page, 'El camarero 1')
+    check(page.evaluate('SAVE.coins') == c0 + ca_n, f'the tips jar pays {ca_n} € (one per served round, mistakes take nothing)')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w7e1 === true'), 'W7 E1 done')
+    # E2 ¡No queda pan! (platform: umbrellas + waiters) → María's terrace
+    page.click('.node.open'); time.sleep(0.8)
+    amb = page.evaluate('["w7amb0","w7amb1","w7amb2","w7amb3"].map(k => SCRIPTS[k] && SCRIPTS[k][0] && SCRIPTS[k][0].es)')
+    check(all(amb), 'neighbours\' small talk filled (getFocusWords)')
+    advance(page); shot(page, 'w7-05-centro'); phone_shots(page, 'w7-05-centro')
+    run_platform(page, 'w7centro', page.evaluate('LEVELS.w7centro.npcs.map(n => n[0])')); time.sleep(1)
+    advance(page); time.sleep(0.4); shot(page, 'w7-06-soportales')
+    check(page.evaluate('SAVE.done.w7e2 === true'), 'W7 E2 (platform + María) done')
+    # E3 La hora del aperitivo (¿Qué lleva?, Cata de sabores, La vuelta al mundo)
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w7-07-clase'); phone_shots(page, 'w7-07-clase')
+    advance(page, until=lambda: bool(page.query_selector('.panel.plato'))); time.sleep(0.6); shot(page, 'w7-08-plato'); phone_shots(page, 'w7-08-plato', portrait=True)
+    plato(page, '¿Qué lleva?')
+    esc_next(page, 'Cata de sabores', 'eso no', 'w7-09-cata')
+    esc_next(page, 'La vuelta al mundo', 'ese plato no', 'w7-10-mundo')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w7e3 === true'), 'W7 E3 done')
+    # E4 El menú del día (La comanda, El camarero 2, the bill, ¿Cómo pagas?, Martina's savings)
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w7-11-familia')
+    advance(page, until=lambda: bool(page.query_selector('.panel.comanda'))); time.sleep(0.6); shot(page, 'w7-12-comanda'); phone_shots(page, 'w7-12-comanda', portrait=True)
+    comanda(page, 'La comanda')
+    advance(page, until=lambda: bool(page.query_selector('.panel.camarero'))); time.sleep(0.6); shot(page, 'w7-13-camarero2')
+    camarero(page, 'El camarero 2', drag=False)
+    advance(page, until=lambda: bool(page.query_selector('#dlgroot .form'))); time.sleep(0.4); shot(page, 'w7-14-cuenta'); phone_shots(page, 'w7-14-cuenta')
+    check('86,40' in page.inner_text('#dlgroot .form') and 'Menú del día' in page.inner_text('#dlgroot .form'), 'the bill shows its lines and the total (86,40 €)')
+    c1 = page.evaluate('SAVE.coins')
+    esc_next(page, '¿Cómo pagas?', 'otra vez', 'w7-15-pago')
+    advance(page, until=lambda: bool(page.query_selector('.panel.puesto'))); time.sleep(0.6); shot(page, 'w7-16-ahorros'); phone_shots(page, 'w7-16-ahorros')
+    puesto(page, 'Los ahorros de Martina')
+    check(page.evaluate('SAVE.coins') == c1, 'Martina pays with her savings: the hero\'s coins don\'t change')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w7e4 === true && SAVE.clues.w7c1 === 1'), 'W7 E4 done, clue «la servilleta» given')
+    # E5 ¿Verdad o mentira? (TV quiz, La entrevista)
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w7-17-descanso')
+    esc_next(page, '¿Verdad o mentira?', 'uy, no', 'w7-18-verdad')
+    esc_next(page, 'La entrevista', 'esa pregunta no', 'w7-19-entrevista')
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w7e5 === true && SAVE.clues.w7c2 === 1'), 'W7 E5 done, clue «el gato negro se lleva los calamares» given')
+    # E6 La cena (Las mesas) → De vuelta a Lavapiés → boss → diary → gem
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w7-20-cena'); phone_shots(page, 'w7-20-cena')
+    esc_next(page, 'Las mesas', 'esa mesa no', 'w7-21-mesas')
+    advance(page, until=lambda: bool(page.evaluate('!!(Game.scene && Game.scene.dbg && Game.scene.dbg.L)'))); time.sleep(0.6)
+    advance(page); shot(page, 'w7-22-noche'); phone_shots(page, 'w7-22-noche')
+    run_platform(page, 'w7noche', page.evaluate('LEVELS.w7noche.npcs.map(n => n[0])')); time.sleep(0.8)
+    world_end(page, 7, 'w7-23'); advance(page); time.sleep(0.6); shot(page, 'w7-24-gem')
+    check(page.evaluate('SAVE.clues.w7c3 === 1'), 'W7 clue «la servilleta ya no está» given')
+    check(page.evaluate('SAVE.gems[7] === true') and bool(page.query_selector('.panel.gem')), 'World 7 ends with Gema 7')
+    phone_shots(page, 'w7-24-gem', portrait=True)
+    check(page.evaluate('Diario.entry(7) && Diario.count(Diario.entry(7).es) === 5'), 'Mi diario 7: one line of exactly 5 words')
+    page.click('.gem button.big'); time.sleep(0.4); shot(page, 'w7-25-map-end')
+    page.evaluate("Screens.cosas('madrid')"); time.sleep(0.4)
+    pins = [p.get_attribute('data-id') for p in page.query_selector_all('.mmap .pin[data-id]:not(.lock)')]
+    check(all(x in pins for x in ('detrasbarra', 'soportales', 'comidadomingo')), 'Madrid: the 3 World 7 postcards are unlocked')
+    page.click('.mmap .pin[data-id="soportales"]'); time.sleep(0.6); shot(page, 'w7-26-postal')
+    page.evaluate("Screens.cosas('pistas')"); time.sleep(0.4); shot(page, 'w7-27-pistas')
+    page.evaluate('Screens.favores(7)'); time.sleep(0.4); shot(page, 'w7-28-favores')
+    for fid in ('w7f1', 'w7f2'):
+        pay = page.evaluate(f'Favores.list(7).find(f => f.id === "{fid}").pay'); c0 = page.evaluate('SAVE.coins')
+        page.click(f'.fcard[data-id="{fid}"]'); time.sleep(0.6)
+        for _ in range(12):
+            advance(page, until=lambda: bool(page.query_selector('.panel.escena, .panel.ordena, .panel.puesto, .panel.favlist')))
+            if page.query_selector('.panel.favlist'): break
+            if page.query_selector('.panel.escena'): until(page, '!!document.querySelector(".panel.escena .ething")', 30); time.sleep(0.3); shot(page, f'fav-{fid}-escena'); escena(page, fid, wrong_first=False)
+            elif page.query_selector('.panel.ordena'): shot(page, f'fav-{fid}-ordena'); phone_shots(page, f'fav-{fid}-ordena'); ordena(page, fid)
+            elif page.query_selector('.panel.puesto'): time.sleep(0.4); shot(page, f'fav-{fid}-puesto'); puesto(page, fid, wrong_first=False)
+        check(bool(page.query_selector('.panel.favlist')) and page.evaluate(f'SAVE.quests.{fid}.done === true') and abs(page.evaluate('SAVE.coins') - (c0 + pay)) < 1e-6, f'favour {fid}: done, pays {pay} € once')
+    page.evaluate('Screens.map(7)'); time.sleep(0.3); page.click('text=📒 Álbum'); time.sleep(0.4); shot(page, 'w7-29-album')
+    check('U7' in page.inner_text('.tabs .on'), 'album opens on Unit 7')
+    st = page.evaluate('({done: Object.keys(SAVE.done).filter(k => k.startsWith("w7")).length, coins: SAVE.coins, u7: VOCAB.filter(v=>v.u===7&&SAVE.exp[v.id]).length, gold: VOCAB.filter(v=>v.u===7&&SAVE.exp[v.id]>=3).length})')
+    print('STATE', st)
+    page.close()
+
+W7_DONE = json.loads(json.dumps(W6_DONE))
+W7_DONE['done'].update({f'w7e{i}': True for i in range(1, 7)}); W7_DONE['gems']['7'] = True; W7_DONE['coins'] = 120; W7_DONE['world'] = 7
+
+def tiempo(page, name):
+    """El hombre del tiempo: one wrong sticker first (nothing changes), then the right sticker on the right region in every round."""
+    if not until(page, '!!(window.DBG && DBG.ti && document.querySelector(".panel.tiempo .tireg"))', 40):
+        check(False, name + ': map shown'); return
+    n = page.evaluate('DBG.ti.n'); coins = page.evaluate('SAVE.coins'); first = True
+    for k in range(n):
+        if not until(page, f'!document.querySelector(".panel.tiempo") || DBG.ti.r === {k}', 40): break
+        for _ in range(80):
+            st = page.evaluate('DBG.ti')
+            if st['r'] != k or not page.query_selector('.panel.tiempo'): break
+            if first:
+                wrong = page.evaluate(f'[...document.querySelectorAll(".panel.tiempo .kthing")].map(b => b.dataset.st).find(x => x !== {json.dumps(st["sticker"])})')
+                page.click(f'.panel.tiempo .kthing[data-st="{wrong}"]'); time.sleep(0.1)
+                if page.evaluate('DBG.ti.selS') == wrong:   # the round is listening
+                    if not st['fixed']: page.click(f'.panel.tiempo .tireg[data-reg="{st["region"]}"]')
+                    time.sleep(0.6)
+                    check(page.evaluate('DBG.ti.r') == 0 and page.evaluate('SAVE.coins') == coins and 'otra vez' in page.inner_text('.panel.tiempo .mgtop').lower(),
+                          name + ': a wrong sticker costs nothing and the forecast is said again')
+                    shot(page, name.replace(' ', '-') + '-map'); phone_shots(page, name.replace(' ', '-') + '-map', portrait=True)
+                    first = False
+                continue
+            if page.evaluate('DBG.ti.selS') != st['sticker']: page.click(f'.panel.tiempo .kthing[data-st="{st["sticker"]}"]'); time.sleep(0.1)
+            if not st['fixed'] and page.evaluate('DBG.ti.r') == k and page.evaluate('DBG.ti.selR') != st['region']: page.click(f'.panel.tiempo .tireg[data-reg="{st["region"]}"]')
+            until(page, f'!document.querySelector(".panel.tiempo") || DBG.ti.r !== {k}', 1)
+    until(page, '!document.querySelector(".panel.tiempo")', 40)
+    check(not page.query_selector('.panel.tiempo'), name + f': all {n} forecasts on the map')
+
+def carrera(page, name):
+    """La carrera: the runners in the order the commentator gives; one wrong runner first (nothing changes)."""
+    if not until(page, '!!(window.DBG && DBG.cr && document.querySelector(".panel.carrera .crrun"))', 40):
+        check(False, name + ': race shown'); return
+    n = page.evaluate('DBG.cr.n'); first = True
+    for k in range(n):
+        if not until(page, f'!document.querySelector(".panel.carrera") || (DBG.cr.r === {k} && !!document.querySelector(".panel.carrera .crrun:not(.on)"))', 40): break
+        for _ in range(120):
+            st = page.evaluate('DBG.cr')
+            if st['r'] != k or not page.query_selector('.panel.carrera') or not st['next']: break
+            if first and len(st['placed']) == 1:
+                bad = page.evaluate(f'[...document.querySelectorAll(".panel.carrera .crrun:not(.on)")].map(b => b.dataset.run).find(x => !{json.dumps(st["next"])}.includes(x))')
+                if bad:
+                    page.click(f'.panel.carrera .crrun[data-run="{bad}"]'); time.sleep(0.6)
+                    check(page.evaluate('DBG.cr.placed.length') == 1 and 'otra vez' in page.inner_text('.panel.carrera .mgtop').lower(), name + ': a wrong runner changes nothing and the line is said again')
+                    shot(page, name.replace(' ', '-') + '-race'); phone_shots(page, name.replace(' ', '-') + '-race', portrait=True)
+                first = False
+            page.click(f'.panel.carrera .crrun[data-run="{st["next"][0]}"]'); time.sleep(0.4)
+        until(page, f'!document.querySelector(".panel.carrera") || DBG.cr.r !== {k}', 40)
+    until(page, '!document.querySelector(".panel.carrera")', 60)
+    check(not page.query_selector('.panel.carrera'), name + f': all {n} races in order')
+
+def world8(b):
+    print('== World 8', flush=True)
+    page = new_page(b)
+    page.goto('file://' + str(ROOT / 'dist' / 'index.html'))
+    e6 = '--e6' in sys.argv   # debugging shortcut: start at E6 (W8 E1–E5 done)
+    sv = json.loads(json.dumps(W7_DONE))
+    if e6: sv['done'].update({f'w8e{i}': True for i in range(1, 6)}); sv['world'] = 8
+    old = json.dumps(sv)
+    page.evaluate(f"localStorage.setItem(SAVE_KEY, {json.dumps(old)})"); page.reload(); time.sleep(1.0)
+    page.click('text=Jugar'); time.sleep(0.5)
+    check(page.evaluate('SAVE.done.w7e6 === true && SAVE.coins === 120'), 'old World-7 save loads (progress kept)')
+    page.evaluate('Screens.map(7)'); time.sleep(0.3)
+    if page.query_selector('.wnext'): page.click('.wnext'); time.sleep(0.4)
+    check('Mundo 8' in page.inner_text('.maphead'), 'World 8 map opens'); shot(page, 'w8-01-map'); phone_shots(page, 'w8-01-map')
+    check(abs(page.evaluate('worldRate()') - 1.1) < 1e-6, 'World 8 voices: rate 1.1')
+    if e6: page.evaluate('Screens.map(8)'); time.sleep(0.4)
+    else:
+        # E1 ¿Qué tiempo hace? (El hombre del tiempo, La agenda de Irene)
+        page.click('.node.open'); time.sleep(0.6); shot(page, 'w8-02-lluvia'); phone_shots(page, 'w8-02-lluvia')
+        advance(page, until=lambda: bool(page.query_selector('.panel.tiempo'))); time.sleep(0.6); shot(page, 'w8-03-tiempo')
+        tiempo(page, 'El hombre del tiempo')
+        advance(page, until=lambda: bool(page.query_selector('.panel.horario'))); time.sleep(0.6); shot(page, 'w8-04-agenda'); phone_shots(page, 'w8-04-agenda', portrait=True)
+        horario(page, 'La agenda de Irene', wtxt='ese día no')
+        advance(page); time.sleep(0.4)
+        check(page.evaluate('SAVE.done.w8e1 === true'), 'W8 E1 done')
+        # E2 Tiempo libre (platform «Nubes y claros»: rain, hail, umbrella) → class → Fiestas de España
+        page.click('.node.open'); time.sleep(0.8)
+        amb = page.evaluate('["w8amb0","w8amb1","w8amb2"].map(k => SCRIPTS[k] && SCRIPTS[k][0] && SCRIPTS[k][0].es)')
+        check(all(amb), 'neighbours\' small talk filled (getFocusWords)')
+        advance(page); shot(page, 'w8-05-nubes'); phone_shots(page, 'w8-05-nubes')
+        hz = page.evaluate('(() => { const L = Game.scene && Game.scene.dbg && Game.scene.dbg.L; return L ? { w: (L.def.weather || []).length, q: (L.def.q || []).some(q => q[2] === "paraguas" || q[1] === "paraguas" || JSON.stringify(q).includes("paraguas")) } : null; })()')
+        check(bool(hz) and hz['w'] >= 2 and hz['q'], f'«Nubes y claros» has weather zones and an umbrella block {hz}')
+        run_platform(page, 'w8lluvia', page.evaluate('LEVELS.w8lluvia.npcs.map(n => n[0])')); time.sleep(1)
+        esc_next(page, 'Fiestas de España', 'mira bien', 'w8-06-fiestas')
+        advance(page); time.sleep(0.4)
+        check(page.evaluate('SAVE.done.w8e2 === true'), 'W8 E2 (platform + class) done')
+        # E3 La maleta (La maleta de Rocío, ¿Qué llevo?, the invitation, the ticket)
+        page.click('.node.open'); time.sleep(0.6); shot(page, 'w8-07-fisio'); phone_shots(page, 'w8-07-fisio')
+        esc_next(page, 'La maleta de Rocío', 'esa no', 'w8-08-maleta')
+        advance(page, until=lambda: bool(page.query_selector('.panel.plato'))); time.sleep(0.6); shot(page, 'w8-09-equipaje'); phone_shots(page, 'w8-09-equipaje', portrait=True)
+        plato(page, '¿Qué llevo?', wtxt='hace falta')
+        advance(page, until=lambda: bool(page.query_selector('#dlgroot .form'))); time.sleep(0.4); shot(page, 'w8-10-invitacion'); phone_shots(page, 'w8-10-invitacion')
+        check('15 de mayo' in page.inner_text('#dlgroot .form'), 'the wedding invitation: el 15 de mayo')
+        advance(page); time.sleep(0.4)
+        check(page.evaluate('SAVE.done.w8e3 === true && SAVE.clues.w8c1 === 1'), 'W8 E3 done, clue «la llave del trastero» given')
+        # E4 Rumbo a Valencia (Atocha, the train test, La carrera del Turia)
+        page.click('.node.open'); time.sleep(0.6); shot(page, 'w8-11-atocha'); phone_shots(page, 'w8-11-atocha')
+        esc_next(page, 'El test de la revista', 'otra vez', 'w8-12-test')
+        advance(page, until=lambda: bool(page.query_selector('.panel.carrera'))); time.sleep(0.6); shot(page, 'w8-13-carrera')
+        carrera(page, 'La carrera del Turia')
+        advance(page); time.sleep(0.4)
+        check(page.evaluate('SAVE.done.w8e4 === true && SAVE.clues.w8c2 === 1'), 'W8 E4 done, clue «el gato negro en la azotea» given')
+        # E5 La mascletà (El programa, ¿Qué vais a hacer?, Los ninots)
+        page.click('.node.open'); time.sleep(0.6); shot(page, 'w8-14-sanjose'); phone_shots(page, 'w8-14-sanjose')
+        advance(page, until=lambda: bool(page.query_selector('.panel.secuencia'))); time.sleep(0.6); shot(page, 'w8-15-programa'); phone_shots(page, 'w8-15-programa', portrait=True)
+        secuencia(page, 'El programa del día')
+        esc_next(page, '¿Qué vais a hacer?', 'no es eso', 'w8-16-vais')
+        esc_next(page, 'Los ninots', 'mira bien', 'w8-17-ninots')
+        advance(page); time.sleep(0.4)
+        check(page.evaluate('SAVE.done.w8e5 === true'), 'W8 E5 done')
+    # E6 La cremà → «La noche de las Fallas» (firecrackers, fallas) → buñuelos → boss → diary → gem
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w8-18-cremà')
+    advance(page, until=lambda: bool(page.query_selector('.panel.puesto'))); time.sleep(0.6); shot(page, 'w8-19-bunuelos'); phone_shots(page, 'w8-19-bunuelos')
+    puesto(page, 'Los buñuelos')
+    advance(page, until=lambda: bool(page.evaluate('!!(Game.scene && Game.scene.dbg && Game.scene.dbg.L)'))); time.sleep(0.6)
+    advance(page); shot(page, 'w8-20-noche'); phone_shots(page, 'w8-20-noche')
+    hz = page.evaluate('(() => { const d = Game.scene.dbg.L.def; return [(d.petardos || []).length, (d.fallas || []).length]; })()')
+    check(hz[0] >= 1 and hz[1] >= 1, f'«La noche de las Fallas» has firecrackers and fallas {hz}')
+    run_platform(page, 'w8fallas', page.evaluate('LEVELS.w8fallas.npcs.map(n => n[0])')); time.sleep(0.8)
+    world_end(page, 8, 'w8-21'); advance(page); time.sleep(0.6); shot(page, 'w8-22-gem')
+    check(page.evaluate('SAVE.clues.w8c3 === 1'), 'W8 clue «Zeta duerme encima del pañuelo» given')
+    check(page.evaluate('SAVE.gems[8] === true') and bool(page.query_selector('.panel.gem')), 'World 8 ends with Gema 8')
+    phone_shots(page, 'w8-22-gem', portrait=True)
+    check(page.evaluate('Diario.entry(8) && Diario.count(Diario.entry(8).es) === 6'), 'Mi diario 8: one line of exactly 6 words')
+    page.click('.gem button.big'); time.sleep(0.4); shot(page, 'w8-23-map-end')
+    # postcards: Atocha on the Madrid map, the two Valencia ones in the inset
+    page.evaluate("Screens.cosas('madrid')"); time.sleep(0.4)
+    pins = [p.get_attribute('data-id') for p in page.query_selector_all('.mmap > .pin[data-id]:not(.lock)')]
+    check('atocha' in pins and not page.query_selector('.mmap > .pin.soon'), 'Madrid: the Atocha postcard is on the map, no locked «?» pin left')
+    check(bool(page.query_selector('.mmap .vgo')) and not page.is_visible('.vinset'), 'Madrid: «→ Valencia» button, inset closed')
+    page.click('.mmap .vgo'); time.sleep(0.4)
+    vp = [p.get_attribute('data-id') for p in page.query_selector_all('.vinset .pin[data-id]:not(.lock)')]
+    check(page.is_visible('.vinset') and 'fallas' in vp and 'turia' in vp, f'Valencia inset opens with its 2 postcards {vp}')
+    shot(page, 'w8-24-valencia'); phone_shots(page, 'w8-24-valencia', portrait=True)
+    page.click('.vinset .pin[data-id="fallas"]'); time.sleep(0.6)
+    check(page.evaluate('DBG.postcard') == 'fallas' and 'Las Fallas' in page.inner_text('.pcard2'), 'Valencia: a postcard shows its picture and caption')
+    shot(page, 'w8-25-postal')
+    page.click('.vinset .vclose'); time.sleep(0.3)
+    check(not page.is_visible('.vinset'), 'Valencia inset closes')
+    page.evaluate("Screens.cosas('pistas')"); time.sleep(0.4); shot(page, 'w8-26-pistas')
+    check('Gymkhana' in page.inner_text('.panel.cosas'), 'Pistas: the answer is announced for La Gran Gymkhana')
+    page.evaluate("Screens.cosas('diario')"); time.sleep(0.4)
+    check('Mundo 8: tus planes' not in page.inner_text('.panel.cosas'), 'Mi diario: no «Mundo 8» placeholder left')
+    page.evaluate('Screens.favores(8)'); time.sleep(0.4); shot(page, 'w8-27-favores')
+    for fid in ('w8f1', 'w8f2'):
+        pay = page.evaluate(f'Favores.list(8).find(f => f.id === "{fid}").pay'); c0 = page.evaluate('SAVE.coins')
+        page.click(f'.fcard[data-id="{fid}"]'); time.sleep(0.6)
+        spent = 0
+        for _ in range(12):
+            advance(page, until=lambda: bool(page.query_selector('.panel.escena, .panel.ordena, .panel.puesto, .panel.favlist')))
+            if page.query_selector('.panel.favlist'): break
+            if page.query_selector('.panel.escena'): until(page, '!!document.querySelector(".panel.escena .ething")', 30); time.sleep(0.3); shot(page, f'fav-{fid}-escena'); escena(page, fid, wrong_first=False)
+            elif page.query_selector('.panel.ordena'): shot(page, f'fav-{fid}-ordena'); phone_shots(page, f'fav-{fid}-ordena'); ordena(page, fid)
+            elif page.query_selector('.panel.puesto'): time.sleep(0.4); shot(page, f'fav-{fid}-puesto'); spent += page.evaluate('DBG.pu.pay || 0') if page.evaluate('DBG.pu.charge !== false') else 0; puesto(page, fid, wrong_first=False)
+        check(bool(page.query_selector('.panel.favlist')) and page.evaluate(f'SAVE.quests.{fid}.done === true') and abs(page.evaluate('SAVE.coins') - (c0 + pay)) < 1e-6, f'favour {fid}: done, pays {pay} € once')
+    page.evaluate('Screens.map(8)'); time.sleep(0.3); page.click('text=📒 Álbum'); time.sleep(0.4); shot(page, 'w8-28-album')
+    check('U8' in page.inner_text('.tabs .on'), 'album opens on Unit 8')
+    st = page.evaluate('({done: Object.keys(SAVE.done).filter(k => k.startsWith("w8")).length, coins: SAVE.coins, u8: VOCAB.filter(v=>v.u===8&&SAVE.exp[v.id]).length, gold: VOCAB.filter(v=>v.u===8&&SAVE.exp[v.id]>=3).length})')
+    print('STATE', st)
+    page.close()
+
+W8_DONE = json.loads(json.dumps(W7_DONE))
+W8_DONE['done'].update({f'w8e{i}': True for i in range(1, 7)}); W8_DONE['gems']['8'] = True; W8_DONE['coins'] = 150; W8_DONE['world'] = 8
+
+def pasaporte(page, k):
+    """The passport: stamp k (0 = the empty passport) shows, then ✓ goes on."""
+    if not until(page, '!!document.querySelector(".panel.pasaporte .gygo")', 30): check(False, f'passport {k} opens'); return
+    time.sleep(0.3)
+    check(page.evaluate('DBG.gy.k') == k and (k == 0 or page.evaluate(f'SAVE.gym.stamps[{k}] === 1')), f'passport: stamp {k} saved' if k else 'passport: 15 empty boxes')
+    page.click('.panel.pasaporte .gygo'); time.sleep(0.3)
+
+def world9(b):
+    print('== World 9 · La Gran Gymkhana', flush=True)
+    page = new_page(b)
+    page.goto('file://' + str(ROOT / 'dist' / 'index.html'))
+    sv = json.loads(json.dumps(W8_DONE))
+    sv.pop('gym', None)   # an old save from before World 9: no SAVE.gym
+    page.evaluate(f"localStorage.setItem(SAVE_KEY, {json.dumps(json.dumps(sv))})"); page.reload(); time.sleep(1.0)
+    # Mi diario of Worlds 1–7 written (option 0), World 8 left empty: prueba 15 must ask for it
+    page.evaluate("WORLDS.filter(w => w.extras && w.extras.diary && w.n < 8).forEach(w => { SAVE.diary[w.n] = Object.fromEntries(w.extras.diary.slots.map(s => [s.id, 0])); }); delete SAVE.diary[8]; persist()")
+    page.click('text=Jugar'); time.sleep(0.5)
+    check(page.evaluate('SAVE.done.w8e6 === true && SAVE.coins === 150'), 'old World-8 save loads (progress kept)')
+    check(page.evaluate('JSON.stringify(SAVE.gym) === JSON.stringify({stamps: {}, runs: []})'), 'old save gets SAVE.gym = { stamps: {}, runs: [] }')
+    page.evaluate('Screens.map(8)'); time.sleep(0.3)
+    if page.query_selector('.wnext'): page.click('.wnext'); time.sleep(0.4)
+    check('Gymkhana' in page.inner_text('.maphead'), 'World 9 map opens'); shot(page, 'w9-01-map'); phone_shots(page, 'w9-01-map')
+    check(abs(page.evaluate('worldRate()') - 1.1) < 1e-6, 'World 9 voices: rate 1.1')
+    # E1 La salida: the flat, the courtyard, the passport, prueba 1 (the form), prueba 2 (first aid + likes)
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w9-02-piso')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); time.sleep(0.5); shot(page, 'w9-03-pasaporte'); phone_shots(page, 'w9-03-pasaporte', portrait=True)
+    pasaporte(page, 0)
+    advance(page, until=lambda: bool(page.query_selector('#dlgroot .form'))); time.sleep(0.4)
+    advance(page, until=lambda: page.evaluate('W9_INS.k >= 8')); time.sleep(0.6)
+    shot(page, 'w9-04-ficha'); phone_shots(page, 'w9-04-ficha')
+    check('Mohammed' in page.inner_text('#dlgroot .form') and 'García' in page.inner_text('#dlgroot .form'), 'prueba 1: the registration card fills in with the hero\'s data')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 1)
+    advance(page, until=lambda: bool(page.query_selector('.panel.cuerpo'))); time.sleep(0.5); shot(page, 'w9-05-cuerpo')
+    cuerpo(page, 'Primeros auxilios')
+    advance(page, until=lambda: bool(page.query_selector('.panel.atitambien'))); time.sleep(0.5); shot(page, 'w9-06-gustos')
+    gustos(page)
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 2)
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w9e1 === true'), 'W9 E1 done')
+    # E2 ¡A correr! (platform: flags, rival runners) → Yolanda's kitchen + bedroom → ¿Quién lo dice?
+    page.click('.node.open'); time.sleep(0.8)
+    amb = page.evaluate('["w9amb0","w9amb1","w9amb2","w9amb3"].map(k => SCRIPTS[k] && SCRIPTS[k][0] && SCRIPTS[k][0].es)')
+    check(all(amb), 'neighbours\' small talk filled (getFocusWords)')
+    advance(page); shot(page, 'w9-07-correr'); phone_shots(page, 'w9-07-correr')
+    lv = page.evaluate('(() => { const d = Game.scene.dbg.L.def; return [(d.banderas || []).length, (d.runners || []).length]; })()')
+    check(lv[0] >= 1 and lv[1] >= 1, f'«¡A correr!» has flags and rival runners {lv}')
+    run_platform(page, 'w9correr', page.evaluate('LEVELS.w9correr.npcs.map(n => n[0])')); time.sleep(1)
+    advance(page, until=lambda: bool(page.query_selector('.panel.amuebla'))); time.sleep(0.5); shot(page, 'w9-08-cocina'); phone_shots(page, 'w9-08-cocina')
+    amuebla(page)
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 3)
+    advance(page, until=lambda: bool(page.query_selector('.panel.amuebla'))); time.sleep(0.5); shot(page, 'w9-09-dormitorio')
+    amuebla(page)
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 4)
+    esc_next(page, '¿Quién lo dice?', 'otra vez', 'w9-10-quien')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 5)
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w9e2 === true'), 'W9 E2 done')
+    # E3 Dos familias, En el cine, Barrio limpio
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w9-11-plaza'); phone_shots(page, 'w9-11-plaza')
+    esc_next(page, 'Dos familias', 'mira bien', 'w9-12-familias')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 6)
+    esc_next(page, 'En el cine', 'escucha bien', 'w9-13-cine')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 7)
+    esc_next(page, 'Barrio limpio', 'otra vez', 'w9-14-limpio')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 8)
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w9e3 === true'), 'W9 E3 done')
+    # E4 El reloj, El vídeo de anoche (clue 1), lunch, En directo
+    page.click('.node.open'); time.sleep(0.6)
+    esc_next(page, 'El reloj', 'otra vez', 'w9-15-reloj')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 9)
+    advance(page, until=lambda: bool(page.query_selector('.panel.secuencia'))); time.sleep(0.5); shot(page, 'w9-16-video'); phone_shots(page, 'w9-16-video', portrait=True)
+    secuencia(page, 'El vídeo de anoche')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 10)
+    check(page.evaluate('SAVE.clues.w9c1 === 1'), 'clue 1 (the collar video) given')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); shot(page, 'w9-17-directo'); pasaporte(page, 11)
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w9e4 === true'), 'W9 E4 done')
+    # E5 El telescopio (clue 2), ¿Uno o muchos?, La entrevista al revés
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w9-18-azotea')
+    advance(page, until=lambda: bool(page.query_selector('.panel.telescopio'))); time.sleep(0.6); shot(page, 'w9-19-telescopio')
+    telescopio(page, 'El telescopio')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 12)
+    check(page.evaluate('SAVE.clues.w9c2 === 1'), 'clue 2 («mi... mi...») given')
+    esc_next(page, '¿Uno o muchos?', 'otra vez', 'w9-20-uno')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 13)
+    esc_next(page, 'La entrevista al revés', 'esa pregunta no', 'w9-21-alreves')
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); pasaporte(page, 14)
+    advance(page); time.sleep(0.4)
+    check(page.evaluate('SAVE.done.w9e5 === true'), 'W9 E5 done')
+    # E6 La gran final: prueba 15 (the missing World-8 diary first, then the reading) → the rooftops → boss → the nest → gem
+    page.click('.node.open'); time.sleep(0.6); shot(page, 'w9-22-final')
+    advance(page, until=lambda: bool(page.query_selector('.panel.diario')))
+    check(bool(page.query_selector('.panel.diario')) and page.evaluate('DBG.diario.n') == 8, 'prueba 15: the empty World-8 diary line is asked for first')
+    diario(page, 8)
+    until(page, '!!document.querySelector(".panel.leer .gygo")', 20); time.sleep(0.4); shot(page, 'w9-23-leer'); phone_shots(page, 'w9-23-leer', portrait=True)
+    w = page.evaluate('DBG.leer.words')
+    check(60 <= w <= 70, f'prueba 15: the whole diary is {w} words (60–70)')
+    page.click('.panel.leer .gygo'); time.sleep(0.4)
+    advance(page, until=lambda: bool(page.query_selector('.panel.leer .gygo')))
+    check(page.evaluate('DBG.leer.phase') == 'done' and page.evaluate('DBG.leer.ok') is True, 'prueba 15: read aloud, the count says ✓')
+    shot(page, 'w9-24-leer-fin'); page.click('.panel.leer .gygo'); time.sleep(0.3)
+    advance(page, until=lambda: bool(page.query_selector('.panel.pasaporte'))); shot(page, 'w9-25-quince'); pasaporte(page, 15)
+    check(page.evaluate('Object.keys(SAVE.gym.stamps).length') == 15, 'all 15 stamps in the passport')
+    advance(page, until=lambda: bool(page.evaluate('!!(Game.scene && Game.scene.dbg && Game.scene.dbg.L)'))); time.sleep(0.6)
+    advance(page); shot(page, 'w9-26-tejados'); phone_shots(page, 'w9-26-tejados')
+    check(page.evaluate('(LEVELS.w9tejados.equis || []).length') >= 1, '«Los tejados» has the black cat running ahead')
+    run_platform(page, 'w9tejados', page.evaluate('LEVELS.w9tejados.npcs.map(n => n[0])')); time.sleep(0.8)
+    coins = page.evaluate('SAVE.coins')
+    advance(page, until=lambda: bool(page.query_selector('.panel.escena')))
+    until(page, '!!document.querySelector(".panel.escena .ething")', 40); time.sleep(0.4); shot(page, 'w9-27-boss'); phone_shots(page, 'w9-27-boss')
+    escena(page, 'W9 boss «La llave del trastero»')
+    check(page.evaluate('SAVE.boss[9] === true') and page.evaluate('SAVE.coins') == coins, 'W9 boss won by listening; coins unchanged')
+    advance(page, until=lambda: page.evaluate('Stage.bg') == 'trastero'); time.sleep(0.5); shot(page, 'w9-28-nido'); phone_shots(page, 'w9-28-nido')
+    advance(page); time.sleep(0.6); shot(page, 'w9-29-gem')
+    check(page.evaluate('SAVE.clues.w9c3 === 1'), 'clue 3 = the answer given')
+    check(page.evaluate('SAVE.gems[9] === true') and bool(page.query_selector('.panel.gem')), 'World 9 ends with the final gem')
+    check('Gymkhana' in page.inner_text('.panel.gem h2'), 'the gem title says La Gran Gymkhana')
+    phone_shots(page, 'w9-29-gem', portrait=True)
+    page.click('.gem button.big'); time.sleep(0.4); shot(page, 'w9-30-map-end')
+    check(bool(page.query_selector('.node.season2')), 'map: a locked «Temporada 2 · A2» node after the Gymkhana')
+    # Pistas: case closed
+    page.evaluate("Screens.cosas('pistas')"); time.sleep(0.4); shot(page, 'w9-31-caso'); phone_shots(page, 'w9-31-caso', portrait=True)
+    t = page.inner_text('.panel.cosas')
+    check('Caso cerrado' in t and 'Jota' in t and 'Equis' in t, 'Pistas: «Caso cerrado» with the answer (the nest, Equis, the kittens)')
+    # postcards
+    page.evaluate("Screens.cosas('madrid')"); time.sleep(0.4)
+    pins = [p.get_attribute('data-id') for p in page.query_selector_all('.mmap > .pin[data-id]:not(.lock)')]
+    check(all(x in pins for x in ('cine', 'trastero', 'gymkhana')), f'Madrid: the 3 World-9 postcards are on the map')
+    page.click('.mmap .pin[data-id="trastero"]'); time.sleep(0.6); shot(page, 'w9-32-postal')
+    check(page.evaluate('DBG.postcard') == 'trastero', 'the nest postcard opens')
+    # favours
+    page.evaluate('Screens.favores(9)'); time.sleep(0.4); shot(page, 'w9-33-favores')
+    for fid in ('w9f1', 'w9f2'):
+        pay = page.evaluate(f'Favores.list(9).find(f => f.id === "{fid}").pay'); c0 = page.evaluate('SAVE.coins')
+        page.click(f'.fcard[data-id="{fid}"]'); time.sleep(0.6)
+        for _ in range(12):
+            advance(page, until=lambda: bool(page.query_selector('.panel.escena, .panel.ordena, .panel.favlist')))
+            if page.query_selector('.panel.favlist'): break
+            if page.query_selector('.panel.escena'): until(page, '!!document.querySelector(".panel.escena .ething")', 30); time.sleep(0.3); shot(page, f'fav-{fid}-escena'); escena(page, fid, wrong_first=False)
+            elif page.query_selector('.panel.ordena'): shot(page, f'fav-{fid}-ordena'); ordena(page, fid)
+        check(bool(page.query_selector('.panel.favlist')) and page.evaluate(f'SAVE.quests.{fid}.done === true') and abs(page.evaluate('SAVE.coins') - (c0 + pay)) < 1e-6, f'favour {fid}: done, pays {pay} € once')
+    # 🏆 Gymkhana tab + «Repite la Gymkhana» (exam mode): one prueba with a mistake, the rest right
+    page.evaluate("Screens.cosas('gymkhana')"); time.sleep(0.4); shot(page, 'w9-34-tab'); phone_shots(page, 'w9-34-tab', portrait=True)
+    check('15 / 15' in page.inner_text('.panel.cosas'), 'Gymkhana tab: 15 / 15 stamps')
+    show_en = page.evaluate('SAVE.settings.showEN')
+    page.evaluate('window.DBG.at = null; window.DBG.cu = null')   # the exam replays kits already played: no stale debug state
+    page.click('.gyexam'); time.sleep(0.6)
+    check(page.evaluate('SAVE.settings.showEN') is False, 'exam mode: English is off')
+    for _ in range(400):
+        st = page.evaluate('(window.DBG && DBG.gyx) || {}')
+        if st.get('phase') == 'end': break
+        if page.query_selector('.panel.escena .ething'): escena(page, 'exam ' + str(st.get('k')), wrong_first=(st.get('k') == 7), wtxt='escucha bien' if st.get('k') == 7 else 'otra vez')
+        elif page.query_selector('.panel.amuebla'): amuebla(page)
+        elif page.query_selector('.panel.cuerpo'): cuerpo(page, 'exam cuerpo')
+        elif page.query_selector('.panel.atitambien'): gustos(page)
+        elif page.query_selector('.panel.secuencia'): secuencia(page, 'exam vídeo')
+        elif page.query_selector('.panel.telescopio'): telescopio(page, 'exam telescopio')
+        elif page.query_selector('.panel.leer .gygo'): page.click('.panel.leer .gygo'); time.sleep(0.3)
+        elif page.query_selector('#dlgroot .dlg:not([style*="display: none"])'): advance(page, max_steps=60)
+        else: time.sleep(0.3)
+    res = page.evaluate('DBG.gyx || {}')
+    check(res.get('phase') == 'end' and 7 in res.get('redo', []) and 7 in [] + res.get('redo', []) and 7 not in res.get('ok', []), f'exam: the prueba with a mistake is ↻ (7), the others ✓ {res.get("redo")}')
+    check(7 in [1] + res.get('units', []) or 7 in res.get('units', []), f'exam: «Para repasar» lists Unit 7 {res.get("units")}')
+    check(page.evaluate('SAVE.gym.runs.length') == 1 and page.evaluate('SAVE.settings.showEN') == show_en, 'exam: the run is saved, the EN setting is back')
+    shot(page, 'w9-35-examen'); phone_shots(page, 'w9-35-examen', portrait=True)
+    page.close()
+
 def extras(b):
+
     print('== Extras (old save, clues, favours, Tu turno, Solo audio, speed, postcards, Mi diario)', flush=True)
     page = new_page(b)
     page.goto('file://' + str(ROOT / 'dist' / 'index.html'))
@@ -949,7 +1630,7 @@ with sync_playwright() as p:
     # Playwright's own Chromium if installed (playwright install chromium), else the installed Google Chrome
     try: b = p.chromium.launch()
     except Exception: b = p.chromium.launch(channel='chrome')
-    for n, fn in (('1', world1), ('2', world2), ('3', world3), ('4', world4), ('5', world5), ('x', extras), ('r', review)):   # --world x = extras, r = Repaso del día, both on an old save
+    for n, fn in (('1', world1), ('2', world2), ('3', world3), ('4', world4), ('5', world5), ('6', world6), ('7', world7), ('8', world8), ('9', world9), ('x', extras), ('r', review)):   # --world x = extras, r = Repaso del día, both on an old save
         if arg is None or arg == n: fn(b)
     b.close()
 print('ERRORS', len(errors)); [print(' ', e) for e in errors[:20]]

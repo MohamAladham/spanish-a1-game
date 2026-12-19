@@ -385,6 +385,157 @@ EMOJI.update({
  'la tarjeta sanitaria':'💳','pedir (una) cita':'📅','la receta (médica)':'📄','caducar':'📅','gratis':'🆓',
 })
 
+# Unidad 6: food with plurals, quantities with numbers, market phrases, cooking verbs with every person + commands
+# (tú / usted / vosotros / ustedes, with pronouns on the end) + gerund, sentarse / disfrutar likewise.
+def _enc(fs):   # commands with a pronoun on the end: corta → córtalas
+    out = []
+    for f, acc in fs:
+        for p in ('lo', 'la', 'los', 'las', 'le'): out.append(acc + p)
+    return out
+def _cook(inf, six, tu, ud, vos, uds, ger, acc=()):
+    return [inf] + six + [tu, ud, vos, uds, ger, 'no ' + ud[:-1] + ('es' if ud.endswith('e') else 'as')] + _enc(acc)
+FORMS.update({
+ 'el kilo (2 kilos)': ['kilo', 'kilos', 'medio kilo'],
+ 'el gramo (250 gramos)': ['gramo', 'gramos'],
+ 'nada': ['nada más', 'no hay nada', 'no queda nada', 'nada de', 'no como nada', 'no hago nada', 'no tengo nada', 'no come nada', 'no compro nada', 'no pasa nada', 'nada, gracias', 'de nada', 'no me duele nada', 'no veo nada', 'no hay nada'],
+ 'ningún / ninguna': ['ningún', 'ninguna', 'ninguno'],
+ 'demasiado / demasiada': ['demasiado', 'demasiada', 'demasiados', 'demasiadas'],
+ 'sano / sana': ['sano', 'sana', 'sanos', 'sanas'], 'crudo / cruda': ['crudo', 'cruda', 'crudos', 'crudas'], 'entero / entera': ['entero', 'entera', 'enteros', 'enteras'],
+ '¿Cuánto cuesta / cuestan?': ['cuánto cuesta', 'cuánto cuestan'], '¿Cuánto vale / valen?': ['cuánto vale', 'cuánto valen'],
+ '¿Cuánto es todo?': ['cuánto es todo'], '¿Qué le pongo?': ['qué le pongo', 'qué te pongo', 'qué les pongo'], '¿Algo más?': ['algo más'],
+ 'Aquí tiene.': ['aquí tiene', 'aquí tienen'], 'el euro': ['euro', 'euros'],
+ 'la lista de la compra': ['lista de la compra', 'listas de la compra'], 'los alimentos frescos': ['alimentos frescos', 'alimento fresco'],
+ 'de temporada': ['de temporada'], 'los frutos secos': ['frutos secos'], 'la comida rápida': ['comida rápida'],
+ 'la tortilla de patatas': ['tortilla de patatas', 'tortilla', 'tortillas'],
+ '¡Buen provecho!': ['buen provecho'], 'a fuego lento / medio': ['a fuego lento', 'a fuego medio', 'fuego lento', 'fuego medio'],
+ 'darle la vuelta': ['darle la vuelta', 'dale la vuelta', 'le doy la vuelta', 'le das la vuelta', 'le da la vuelta', 'dadle la vuelta', 'denle la vuelta', 'dando la vuelta', 'dele la vuelta'],
+ 'coger': _cook('coger', V4['coger'], 'coge', 'coja', 'coged', 'cojan', 'cogiendo', [('coge', 'cóge')]),
+ 'cortar': _cook('cortar', _AR('cort'), 'corta', 'corte', 'cortad', 'corten', 'cortando', [('corta', 'córta')]),
+ 'pelar': _cook('pelar', _AR('pel'), 'pela', 'pele', 'pelad', 'pelen', 'pelando', [('pela', 'péla')]),
+ 'lavar': _cook('lavar', _AR('lav'), 'lava', 'lave', 'lavad', 'laven', 'lavando', [('lava', 'láva')]),
+ 'añadir': _cook('añadir', _IR('añad'), 'añade', 'añada', 'añadid', 'añadan', 'añadiendo', [('añade', 'añáde')]),
+ 'mezclar': _cook('mezclar', _AR('mezcl'), 'mezcla', 'mezcle', 'mezclad', 'mezclen', 'mezclando', [('mezcla', 'mézcla')]),
+ 'freír': _cook('freír', ['frío', 'fríes', 'fríe', 'freímos', 'freís', 'fríen'], 'fríe', 'fría', 'freíd', 'frían', 'friendo', [('fríe', 'fríe')]) + ['frito', 'frita', 'fritas', 'fritos'],
+ 'echar': _cook('echar', _AR('ech'), 'echa', 'eche', 'echad', 'echen', 'echando', [('echa', 'écha')]),
+ 'picar': _cook('picar', _AR('pic'), 'pica', 'pique', 'picad', 'piquen', 'picando', [('pica', 'píca')]),
+ 'batir': _cook('batir', _IR('bat'), 'bate', 'bata', 'batid', 'batan', 'batiendo', [('bate', 'báte')]),
+ 'romper': _cook('romper', _ER('romp'), 'rompe', 'rompa', 'romped', 'rompan', 'rompiendo', [('rompe', 'rómpe')]),
+ 'sacar': _cook('sacar', _AR('sac'), 'saca', 'saque', 'sacad', 'saquen', 'sacando', [('saca', 'sáca')]),
+ 'disfrutar': _cook('disfrutar', _AR('disfrut'), 'disfruta', 'disfrute', 'disfrutad', 'disfruten', 'disfrutando'),
+ 'sentarse (siéntate)': ['sentarse', 'siéntate', 'siéntese', 'sentaos', 'siéntense', 'me siento', 'te sientas', 'se sienta', 'nos sentamos', 'os sentáis', 'se sientan', 'sentados', 'sentado', 'sentada', 'no te sientes'],
+})
+EMOJI.update({
+ 'la comida':'🍽️','la fruta':'🍎','la verdura':'🥦','la carne':'🥩','el pescado':'🐟','el pollo':'🍗','los lácteos':'🥛','las legumbres':'🫘',
+ 'la comida rápida':'🍔','el huevo':'🥚','la leche':'🥛','el queso':'🧀','el jamón':'🍖','el pan':'🥖','el arroz':'🍚','el aceite':'🫒',
+ 'la sal':'🧂','el azúcar':'🍬','el té':'🍵','el atún':'🐟','la patata':'🥔','el tomate':'🍅','la cebolla':'🧅','la lechuga':'🥬',
+ 'la manzana':'🍎','la mandarina':'🍊','el plátano':'🍌','la hamburguesa':'🍔','las galletas':'🍪','los frutos secos':'🥜','el marisco':'🦐',
+ 'los alimentos frescos':'🥬','de temporada':'🗓️','el kilo (2 kilos)':'⚖️','el gramo (250 gramos)':'⚖️','el litro':'🧴','la docena':'🥚',
+ 'el paquete':'📦','la barra':'🥖','el cartón':'🧃','la lata':'🥫','demasiado / demasiada':'🙅','nada':'0️⃣','ningún / ninguna':'🚫',
+ 'sano / sana':'🥗','la dieta':'🥗','crudo / cruda':'🍣','el mercado':'🧺','la lista de la compra':'📝','¿Cuánto cuesta / cuestan?':'💶',
+ '¿Cuánto vale / valen?':'💶','¿Cuánto es todo?':'🧾','¿Qué le pongo?':'🙋','¿Algo más?':'➕','Aquí tiene.':'🤲','el euro':'💶',
+ 'entero / entera':'🍗','la receta':'📖','los ingredientes':'🧺','la nevera':'🧊','coger':'🤏','cortar':'🔪','pelar':'🥔','lavar':'🚰',
+ 'añadir':'➕','mezclar':'🥣','freír':'🍳','echar':'🫗','picar':'🔪','batir':'🥚','romper':'🥚','sacar':'📤','darle la vuelta':'🔄',
+ 'a fuego lento / medio':'🔥','el trozo':'🧀','la sartén':'🍳','el horno':'♨️','el bol':'🥣','el tenedor':'🍴','la cuchara':'🥄',
+ 'el cuchillo':'🔪','el plato':'🍽️','la tortilla de patatas':'🥔','¡Buen provecho!':'😋','sentarse (siéntate)':'🪑','disfrutar':'😊','la fiesta':'🎉',
+})
+
+# ---------- Unit 7 (World 7 · De bares y restaurantes) ----------
+FORMS.update({
+ 'el/la cliente': ['cliente', 'clientes', 'clienta', 'clientas'],
+ 'el menú del día': ['menú del día', 'menús del día'],
+ 'el primer plato': ['primer plato', 'primeros platos'],
+ '¿Me traes ...?': ['me traes', 'me trae', 'nos traes', 'nos trae'],
+ '¿Me pones ...?': ['me pones', 'me pone', 'nos pones', 'nos pone'],
+ '¿Qué lleva ...?': ['qué lleva', 'qué llevan'],
+ 'la copa de vino (tinto)': ['copa de vino', 'copas de vino', 'vino tinto'],
+ 'pagar': ['pagar', 'pago', 'pagas', 'paga', 'pagamos', 'pagáis', 'pagan', 'pague', 'pagad', 'paguen', 'pagando', 'pagarla', 'pagarlo', 'se pagan', 'se paga'],
+ 'recomendar (recomiendo)': ['recomendar', 'recomiendo', 'recomiendas', 'recomienda', 'recomendamos', 'recomendáis', 'recomiendan', 'recomiéndame'],
+ 'traer': ['traer', 'traigo', 'traes', 'trae', 'traemos', 'traéis', 'traen', 'tráeme', 'tráela', 'tráelo', 'tráelas', 'tráelos', 'tráemelo', 'tráenos', 'traed', 'trayendo', 'traiga'],
+ 'la tarjeta de crédito / de débito': ['tarjeta de crédito', 'tarjeta de débito', 'tarjetas de crédito', 'tarjetas de débito'],
+ 'el efectivo': ['efectivo'],
+ 'dar dos besos': ['dar dos besos', 'dos besos', 'se dan dos besos', 'le da dos besos', 'nos damos dos besos'],
+ 'las facturas': ['factura', 'facturas'], 'los impuestos': ['impuesto', 'impuestos'], 'los ahorros': ['ahorros'],
+ 'la tarta (de manzana)': ['tarta', 'tartas', 'tarta de manzana'],
+ 'las tapas': ['tapa', 'tapas'], 'las aceitunas': ['aceituna', 'aceitunas'], 'los calamares': ['calamar', 'calamares'],
+ 'las albóndigas': ['albóndiga', 'albóndigas'], 'los espárragos': ['espárrago', 'espárragos'], 'los garbanzos': ['garbanzo', 'garbanzos'],
+ 'los pimientos rellenos': ['pimientos rellenos', 'pimiento relleno'], 'las chuletas de cordero': ['chuletas de cordero', 'chuleta de cordero'],
+ 'el huevo duro': ['huevo duro', 'huevos duros'], 'el cocido madrileño': ['cocido madrileño', 'cocido'],
+ 'la Nochevieja': ['nochevieja'], 'los Reyes Magos': ['reyes magos'], 'la Semana Santa': ['semana santa'],
+})
+# ---------- Unit 8 (World 8 · ¿Qué vas a hacer mañana?) ----------
+# '*' in a form = any one word (core.js matchEntries): «más * que» counts «más rápido que».
+def _six(stems, rest): return [f + ' ' + rest for f in stems]
+_IR = ['voy', 'vas', 'va', 'vamos', 'vais', 'van']
+FORMS.update({
+ 'dar una vuelta / un paseo': ['dar una vuelta', 'dar un paseo', 'dando una vuelta', 'dando un paseo', 'un paseo', 'paseos'] + _six(['doy', 'das', 'da', 'damos', 'dais', 'dan'], 'una vuelta') + _six(['doy', 'das', 'da', 'damos', 'dais', 'dan'], 'un paseo'),
+ 'leer libros / revistas': ['leer libros', 'leer revistas', 'leer una revista', 'leyendo libros', 'leyendo revistas', 'leyendo una revista', 'revista', 'revistas']
+   + _six(['leo', 'lees', 'lee', 'leemos', 'leéis', 'leen'], 'libros') + _six(['leo', 'lees', 'lee', 'leemos', 'leéis', 'leen'], 'revistas') + _six(['leo', 'lees', 'lee', 'leemos', 'leéis', 'leen'], 'una revista'),
+ 'salir al campo': ['salir al campo', 'saliendo al campo'] + _six(['salgo', 'sales', 'sale', 'salimos', 'salís', 'salen'], 'al campo'),
+ 'ir al teatro': ['ir al teatro', 'al teatro'] + _six(_IR, 'al teatro'),
+ 'oír la radio': ['oír la radio', 'oyendo la radio'] + _six(['oigo', 'oyes', 'oye', 'oímos', 'oís', 'oyen'], 'la radio'),
+ 'hacer trabajos manuales': ['trabajos manuales'],
+ 'ir a + infinitivo (voy a ...)': _six(_IR, 'a'),
+ 'pensar + infinitivo (pienso ...)': ['pensar', 'pienso', 'piensas', 'piensa', 'pensamos', 'pensáis', 'piensan'],
+ 'hoy': ['hoy'],
+ 'dentro de tres días': ['dentro de ' + n + ' ' + u for n in ('dos', 'tres', 'cuatro', 'cinco', 'diez', 'quince', 'un', 'una', 'unos') for u in ('días', 'día', 'semanas', 'semana', 'minutos', 'horas', 'mes', 'meses', 'años', 'año')],
+ 'el próximo mes / año': ['próximo mes', 'próximo año', 'próxima semana', 'próximo verano', 'próximo sábado', 'próximo lunes'],
+ 'el mes / año que viene': ['mes que viene', 'año que viene', 'semana que viene', 'verano que viene', 'lunes que viene', 'sábado que viene', 'domingo que viene'],
+ 'casarse': ['casarse', 'casarnos', 'casaros', 'me caso', 'te casas', 'se casa', 'nos casamos', 'os casáis', 'se casan'],
+ 'más ... que': ['más * que', 'más * * que'], 'menos ... que': ['menos * que', 'menos * * que'],
+ 'tan ... como': ['tan * como'], 'igual de ... que': ['igual de * que'],
+ 'tanto / tanta / tantos / tantas ... como': ['tanto como', 'tanto * como', 'tanta * como', 'tantos * como', 'tantas * como'],
+ 'mejor': ['mejor', 'mejores'],
+ 'hace calor': ['hace calor', 'hace mucho calor', 'hacer calor'], 'hace frío': ['hace frío', 'hace mucho frío', 'hacer frío'],
+ 'hace viento': ['hace viento', 'hace mucho viento', 'hacer viento'],
+ 'llueve': ['llueve', 'llover', 'está lloviendo', 'lloviendo'], 'nieva': ['nieva', 'nevar', 'está nevando', 'nevando'],
+ 'graniza': ['graniza', 'granizo', 'granizar'],
+ 'está nublado': ['está nublado', 'nublado', 'nublados'], 'está soleado / despejado': ['está soleado', 'está despejado', 'soleado', 'despejado'],
+ 'hay tormenta': ['hay tormenta', 'tormenta', 'tormentas'],
+ 'el norte / el sur': ['norte', 'sur'], 'el este / el oeste': ['el este', 'al este', 'del este', 'oeste'],
+ 'el noreste / el sureste / el suroeste': ['noreste', 'sureste', 'suroeste'],
+ 'el día de fiesta': ['día de fiesta', 'días de fiesta'],
+ 'el tiempo': ['tiempo'],
+})
+EMOJI.update({
+ 'el baloncesto':'🏀','el tenis':'🎾','la natación':'🏊','el ciclismo':'🚴','el atletismo':'🏃','el voleibol':'🏐','el yoga':'🧘','el boxeo':'🥊',
+ 'el buceo':'🤿','la equitación':'🏇','el esquí':'⛷️','la escalada':'🧗','el senderismo':'🥾','la gimnasia rítmica':'🎀','el/la futbolista':'⚽',
+ 'el nadador / la nadadora':'🏊','el/la tenista':'🎾','el/la ciclista':'🚴','dar una vuelta / un paseo':'🚶','leer libros / revistas':'📖',
+ 'las redes sociales':'📱','salir al campo':'🌄','ir al teatro':'🎭','oír la radio':'📻','hacer trabajos manuales':'✂️',
+ 'ir a + infinitivo (voy a ...)':'➡️','pensar + infinitivo (pienso ...)':'💭','el plan / los planes':'🗓️','hoy':'📍','esta tarde / esta noche':'🌇',
+ 'mañana':'⏭️','pasado mañana':'⏩','dentro de tres días':'3️⃣','el próximo mes / año':'📆','el mes / año que viene':'📆','en Navidad':'🎄',
+ 'casarse':'💍','la boda':'💒','la invitación':'💌','fuerte / débil':'💪','pequeño / pequeña':'🤏','lento / lenta':'🐢','limpio / limpia':'🧼',
+ 'sucio / sucia':'🧦','sincero / sincera':'🤝','mentiroso / mentirosa':'🤥','perezoso / perezosa':'🦥','callado / callada':'🤐','tacaño / tacaña':'💰',
+ 'impuntual':'⏰','independiente':'🐈','agradable / desagradable':'🙂','pesimista':'🌧️','travieso / traviesa':'😼','terco / terca':'🐐',
+ 'cotilla':'👂','más ... que':'➕','menos ... que':'➖','tan ... como':'🟰','igual de ... que':'🟰','tanto / tanta / tantos / tantas ... como':'⚖️',
+ 'mejor':'👍','el tiempo':'🌦️','¿Qué tiempo hace?':'🌦️','hace calor':'🥵','hace frío':'🥶','hace viento':'💨','llueve':'🌧️','nieva':'❄️',
+ 'está nublado':'☁️','está soleado / despejado':'☀️','hay tormenta':'⛈️','nubes y claros':'⛅','graniza':'🌨️','el norte / el sur':'🧭',
+ 'el este / el oeste':'🧭','el noreste / el sureste / el suroeste':'🧭','enero':'❄️','febrero':'🎭','marzo':'🔥','abril':'🌷','mayo':'🌸',
+ 'junio':'🌞','julio':'🏖️','agosto':'🍅','septiembre':'🍂','octubre':'🇪🇸','noviembre':'🍁','diciembre':'🎄','la primavera':'🌷',
+ 'el verano':'☀️','el otoño':'🍂','el invierno':'⛄','el día de fiesta':'🎉',
+})
+# the same Spanish text in two units (la cuenta: U3 account / U7 bill; llevar: U3 wear / U7 take, contain): per-unit forms + picture
+UNIT_FORMS = {
+ (7, 'la cuenta'): ['cuenta', 'cuentas'],
+ (7, 'llevar'): ['llevar', 'llevo', 'llevas', 'lleva', 'llevamos', 'lleváis', 'llevan', 'llévalo', 'llévala', 'llévalos', 'llévalas', 'lleve', 'llevad',
+                 'lleven', 'llevando', 'se lleva', 'se los lleva', 'te llevas', 'me llevo'],
+}
+UNIT_EMOJI = {(7, 'la cuenta'): '🧾', (7, 'llevar'): '🫴'}
+EMOJI.update({
+ 'el restaurante':'🍽️','el/la cliente':'🙋','la carta':'📜','el menú del día':'📋','de primero':'1️⃣','de segundo':'2️⃣','de postre':'🍮',
+ 'el postre':'🍮','el primer plato':'🥗','¿Me traes ...?':'🫴','¿Me pones ...?':'🙋','¿Qué lleva ...?':'🥗','la bebida':'🥤',
+ 'la copa de vino (tinto)':'🍷','pagar':'💶','en efectivo':'💶','con tarjeta':'💳','los servicios':'🚻','al fondo a la derecha':'↗️',
+ 'recomendar (recomiendo)':'👍','traer':'🫴','la ensalada':'🥗','a la plancha':'🍳','la lubina':'🐟','las natillas':'🍨','las aceitunas':'🫒',
+ 'el huevo duro':'🥚','los espárragos':'🌱','las tapas':'🍢','el pincho':'🍢','el bocadillo':'🥖','la ración':'🍽️','el aperitivo':'🍺',
+ 'la paella':'🥘','a la parrilla / a la brasa':'🔥','al horno':'♨️','asado / asada':'🍗','el filete con patatas':'🥩','la sopa':'🍲',
+ 'el helado':'🍦','el flan':'🍮','la tarta (de manzana)':'🥧','las fresas con nata':'🍓','la merluza':'🐟','los calamares':'🦑',
+ 'las albóndigas':'🧆','las chuletas de cordero':'🍖','los pimientos rellenos':'🫑','el gazpacho':'🥣','el cocido madrileño':'🫘',
+ 'los garbanzos':'🫘','el chocolate':'🍫','el plato del día':'⭐','dulce':'🍬','salado / salada':'🧂','amargo / amarga':'☕','ácido / ácida':'🍋',
+ 'frío / fría':'🧊','¿Qué?':'❓','¿Cuál? / ¿Cuáles?':'👉','¿Cómo?':'❓','¿Dónde?':'📍','¿Cuándo?':'📅','¿Quién? / ¿Quiénes?':'👤',
+ '¿Cuánto? / ¿Cuánta? / ¿Cuántos? / ¿Cuántas?':'🔢','¿Por qué?':'🤔','porque':'💡','¿A qué hora?':'🕐','el cumpleaños':'🎂','el efectivo':'💶',
+ 'la tarjeta de crédito / de débito':'💳','la transferencia':'🏦','las facturas':'🧾','los ahorros':'🐷','el préstamo':'🏦','la hipoteca':'🏠',
+ 'los impuestos':'📑','la siesta':'😴','la Nochevieja':'🍇','los Reyes Magos':'👑','la Semana Santa':'📅','dar dos besos':'😘',
+})
+
 def strip_accents(s):
     return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn')
 
@@ -443,7 +594,7 @@ for i, r in enumerate(rows):
     u = 0 if unit.startswith('Extra') else int(unit.split()[-1])
     es = r['Spanish']
     e = {'id': i, 'es': es, 'en': r['English'], 'u': u, 'topic': r['Topic'], 'core': r['Level'] == 'core',
-         'pic': EMOJI.get(es, ''), 'forms': forms_for(es, r['Topic'])}
+         'pic': UNIT_EMOJI.get((u, es), EMOJI.get(es, '')), 'forms': UNIT_FORMS.get((u, es)) or forms_for(es, r['Topic'])}
     if es in NUMS: e['num'] = NUMS[es]
     entries.append(e)
 

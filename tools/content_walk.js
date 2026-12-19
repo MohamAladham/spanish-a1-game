@@ -55,7 +55,7 @@ function level(key, L, n, used) {
   const extra = [];
   if (L.exitMsg) extra.push(text(L.exitMsg, key + ':exitMsg'));
   for (const s of L.stickers || []) extra.push(text(G.mkSticker(0, 0, s[2]).say, key + ':sticker'));
-  for (const q of L.q || []) if (q[2] !== 'coin') extra.push(text(G.mkSticker(0, 0, q[2]).say, key + ':qblock'));
+  for (const q of L.q || []) if (q[2] !== 'coin' && q[2] !== 'paraguas') extra.push(text(G.mkSticker(0, 0, q[2]).say, key + ':qblock'));
   for (const [, , sk] of L.npcs || []) {
     if (!G.SCRIPTS[sk] || !keyOfWorld(sk, n)) continue;      // ambient slots are filled at random: never counted
     used.add(sk);
